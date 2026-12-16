@@ -1,10 +1,28 @@
-# StudyOS 3.1 · Lernplanung
+# StudyOS 3.2 · Lernplanung
 
 Unter **Heute → Lerncoach** stehen der Tagesabschluss, Wissenscheck, das Lernprofil und der Austausch bereit. Mit Lernfenstern kannst du **Lernblöcke automatisch eintragen** im Lernprofil oder unter **Woche** aktivieren. Beim Öffnen nach dem ersten Abgleich, bei Änderungen und zum Tageswechsel plant die App heute und die nächsten sechs Tage. Die Blöcke werden wie eigene Einträge synchronisiert. Die App muss dafür geöffnet sein. Bearbeitete, laufende und erledigte Blöcke bleiben erhalten. Gelöschte Zeitplätze werden über die Löschmarkierungen des Geräteabgleichs übersprungen. Beim Ausschalten bleiben die bisherigen Einträge stehen.
 
 Der Wochenkopf trennt geplante Zeit und optionale Reserve. Videozeit ist im Plan enthalten. Pro Modul lässt sich die Wiedergabegeschwindigkeit einstellen. StudyOS schätzt die Restlaufzeit aus der Termindauer und dem gespeicherten Fortschritt. Für den Selbsttest bleiben mindestens zehn Minuten. Die Automatik bucht keine gelernten Minuten und markiert keine Vorlesung als gesehen.
 
 Unter **Woche** zeigt „Lernblöcke vorschlagen“ zuerst eine Vorschau. Die Blöcke werden erst beim Übernehmen gespeichert.
+
+## Lernhefte
+
+Öffne **Lernen → Lernhefte** oder tippe in einem gespeicherten Lernblock vor dem Bearbeiten auf **Lernhefte öffnen**. Bei einer Wiederholung führt der Block zum zugehörigen Heft. Bei mehreren passenden Heften stehen die Vorschläge für das Modul oben.
+
+Eine Stunde umfasst 5 Minuten Vorwissen, 15 Minuten Theorie, 10 Minuten Beispiel, 20 Minuten Aufgaben, 5 Minuten Lösungen und 5 Minuten Selbsttest. Du kannst zwischen den Abschnitten springen. Formuliere den eigenen Ansatz auf Papier oder in der IDE und öffne bei Bedarf einen einzelnen Hinweis. Vergleiche danach die Musterlösung und schließe sie vor dem Selbsttest wieder.
+
+Für einen Direktlink hängst du den jeweiligen Zusatz an die App-Adresse an.
+
+| Modul | Lernheft | Zusatz |
+| --- | --- | --- |
+| DS | Bijektionen und Mächtigkeit | `#lernhefte=bijektionen` |
+| DS | Zusammenhang und Grapheninduktion | `#lernhefte=graphen` |
+| ERA | Vom Bitstrom zum Steuerwerk | `#lernhefte=moore` |
+| ERA | Taktzeit, CPI und Multicycle | `#lernhefte=takt` |
+| EIDIP | Java-Listen und Generics | `#lernhefte=listen` |
+
+Alle Inhalte gehören zur App und funktionieren ohne KI-Anfrage. Zum Lesen brauchst du kein zugeordnetes Modul. Zum Speichern wählst du im Selbsttest ein passendes aktives Modul und dein Ergebnis aus. **Versuch speichern** aktualisiert das zugehörige Thema im Wissenscheck oder legt es an. Offene und mit Hilfe gelöste Versuche werden am Folgetag fällig, selbst gelöste nach sieben Tagen. Ein Kalendereintrag hängt von der aktivierten Automatik, freien Lernfenstern und dringenden Abgaben ab. Lernzeit und Erledigt-Status des Blocks bleiben beim Speichern unverändert.
 
 ## Persönliche Zeiten
 
