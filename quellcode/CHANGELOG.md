@@ -2,6 +2,10 @@
 
 ## Unveröffentlicht
 
+## 3.2.0
+- **Lernhefte** – Fünf Einheiten mit Beispielen, Hinweisen und Lösungen unter Lernen und direkt im Lernblock öffnen.
+- **Wiederholen** – Nach dem Selbsttest einen Versuch speichern. Im Lernprofil übernimmt der Automatikmodus fällige Themen in freie Lernfenster.
+
 ## 3.1.0
 - **Automatische Lernblöcke** – Unter Woche oder im Lernprofil einschalten. StudyOS plant die nächsten sieben Tage, lässt bearbeitete Blöcke stehen und zeigt Reserven separat.
 - **Videozeit und Selbsttest** – Das Wiedergabetempo pro Modul und die verbleibende Laufzeit bestimmen, in welchen Block eine Vorlesung passt. Flexible Uni-Termine lassen sich im Kalender einblenden.

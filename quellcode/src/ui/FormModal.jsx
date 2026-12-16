@@ -45,6 +45,7 @@ export function FormModal({ form, data, db, onSave, onDelete, onDeleteSeries, on
     fields.forEach((f) => { if (f.t === "people" && v[f.k] === null) v[f.k] = lastPartners(data, v.moduleId, init.id); });
     return v;
   });
+  const initialValues = useRef(vals);
   const [err, setErr] = useState("");
   /* Text in Teilaufgaben/Partner, der noch nicht mit Enter übernommen ist: zählt beim Speichern mit */
   const drafts = useRef({});
@@ -132,6 +133,8 @@ export function FormModal({ form, data, db, onSave, onDelete, onDeleteSeries, on
         <Empty art="book">Lege zuerst ein Modul an. Danach kannst du Termine, Hausaufgaben, Themen und Karten zuordnen.</Empty>
       ) : (
         <form onSubmit={submit} noValidate onPaste={onPaste} onDragOver={onDragOver} onDrop={onDrop}>
+          {form.kind === "block" && !form.isNew && db?.readBlock && vals === initialValues.current &&
+            <button type="button" className="btn mb-3" onClick={() => { onClose(); db.readBlock(form.initial); }}>Lernhefte öffnen</button>}
           <div className="grid grid-cols-2 gap-3">
             {fields.map((f) => {
               const id = "f-" + f.k;

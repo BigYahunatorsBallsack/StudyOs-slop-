@@ -109,10 +109,18 @@ export default function App() {
   };
   const [moduleId, setModuleId] = useState(view0.tab === "module" ? view0.moduleId || null : null);
   const [learnTab, setLearnTab] = useState(view0.learn || "timer");
+  const [workbook, setWorkbook] = useState(null);
   const [coachText, setCoachText] = useState("");
   useEffect(() => {
     const readPackage = () => {
       const hash = window.location.hash;
+      if (/^#lernhefte(?:=[a-z-]+)?$/.test(hash)) {
+        window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+        setWorkbook({ id: hash.split("=")[1] });
+        setLearnTab("hefte");
+        setTab("lernen");
+        return;
+      }
       if (!hash.startsWith("#lernpaket=") || hash.length > 20000) return;
       let raw;
       try { raw = decodeURIComponent(hash.slice("#lernpaket=".length)); } catch { return; }
@@ -557,6 +565,8 @@ export default function App() {
   }, [ready]);
 
   const db = {
+    workbook, setWorkbook,
+    readBlock: block => { setWorkbook({ block }); setLearnTab("hefte"); setTab("lernen"); },
     data, coachText, clearPackage: () => setCoachText(""), getData: () => dataRef.current, mod: (id) => modMap[id], openForm, patch, change, toast, env: ENV, saveState, updateReady,
     toggleSession: (id, key) => (key === "attended" ? change((d) => toggleAttended(d, id))
       : patch("sessions", id, (s) => (key === "reviewed" ? { reviewed: !s.reviewed, reviewedAt: !s.reviewed ? iso() : null } : { [key]: !s[key] }))),
