@@ -161,8 +161,8 @@ test('Karten-CSV: Import mit Kopfzeile und Export', async ({ page }) => {
   const file = join(mkdtempSync(join(tmpdir(), 'studyos-')), 'karten.csv');
   writeFileSync(file, 'Vorderseite;Rückseite;Tags\n"Was ist ein Graph?";"G = (V, E)";graphen\nOhne Antwort;\n');
   await page.locator('input[type=file][accept^=".csv"]').setInputFiles(file);
-  const imported = page.locator('.toast').filter({ hasText: /1 Karten importiert, 1 Zeilen übersprungen/ });
-  await expect(imported).toBeVisible();
+  await expect(page.getByText(/1 Karten importiert, 1 Zeilen übersprungen/)).toBeVisible();
+  const imported = page.locator('.toast').filter({ hasText: '1 Karten importiert.' });
   await expect(imported.getByRole('button', { name: 'Rückgängig' })).toBeVisible();
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /CSV exportieren/ }).click()]);
   expect(readFileSync(await download.path(), 'utf8')).toContain('"Was ist ein Graph?";"G = (V, E)";"graphen"');
