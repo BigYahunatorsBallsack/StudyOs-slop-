@@ -1,9 +1,9 @@
-"""Meldet Utility-Klassen aus src/**/*.jsx, für die es in src/style.css keine Regel gibt.
+"""Meldet Utility-Klassen aus src/**/*.jsx, für die es in den eingebundenen CSS-Dateien keine Regel gibt.
 Dazu als Hinweis (ohne Fehler): Klassen mit Regel in den CSS-Dateien, die im Quellcode nirgends mehr vorkommen."""
 import re, glob, sys
 
 root = sys.argv[1]
-css = ''.join(open(f'{root}/src/{f}', encoding='utf-8').read() for f in ('style.css', 'design.css', 'retro.css'))
+css = ''.join(open(f'{root}/src/{f}', encoding='utf-8').read() for f in ('style.css', 'design.css', 'retro.css', 'workbooks.css'))
 own = set(re.findall(r'\.([a-zA-Z][\w-]*)', css))
 # Klassen, die per <style> in App.jsx definiert werden
 app = open(f'{root}/src/App.jsx', encoding='utf-8').read()
