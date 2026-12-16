@@ -54,6 +54,16 @@ describe("Lerncoach", () => {
     expect(() => pack(d,{topics:[{module:"A",title:"A",state:"sicher"}]})).toThrow();
     expect(() => pack(d,{notes:[]})).toThrow();
   });
+  it("übernimmt Profile nur nach Prüfung und lässt fremde Einstellungen unangetastet", () => {
+    const d = base();
+    const profile = { flex:true, practice:["A"], windows:["08:00-11:00","","","","","",""] };
+    const plan = pack(d,{profile});
+    expect(plan.items.length).toBe(3);
+    expect(d.modules[0].practiceOnly).toBe(undefined);
+    expect(plan.data.modules[0].practiceOnly).toBe(true);
+    expect(pack(plan.data,{profile}).items).toHaveLength(0);
+    expect(() => pack(d,{profile:{...profile,settings:{}}})).toThrow();
+  });
   it("wertet Hilfen aus und verlangt einen späteren Test für die höchste Stufe", () => {
     const a = practicePatch({},"Mit Hinweis","Ansatz",day);
     expect(a.practice.due).toBe(addDays(day,1));

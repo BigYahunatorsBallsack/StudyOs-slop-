@@ -2,7 +2,7 @@
    Feiertag, vorlesungsfrei), die Restzeit des laufenden Termins und der Fokus auf einen einzelnen Eintrag. */
 import { isActive, isOpenHw } from "./data.js";
 import { offDay } from "./holidays.js";
-import { busyOn, toHM, toMin } from "./blocks.js";
+import { busyOn, toHM, toMin, windowsOf } from "./blocks.js";
 import { addDays, byTime, wdIdx } from "./util.js";
 
 /** Dauer lesbar: „45 min“, „1,5 h“, „1 h 20 min“ */
@@ -36,6 +36,22 @@ export function dayStrip(data, date, now, today = date) {
 export function nextGap(data, date, now, { min = 30, until = "22:00" } = {}) {
   const iv = busyOn(data, date).map((b) => [toMin(b.start), toMin(b.end || b.start)]).sort((a, b) => a[0] - b[0]);
   const start = toMin(now), end = toMin(until);
+  if (data.settings?.studyWindows) {
+    let ranges;
+    try { ranges = windowsOf(data.settings.studyWindows[wdIdx(date)]); } catch { return null; }
+    for (const range of ranges) {
+      if (range.reserve) continue;
+      const limit = Math.min(end, toMin(range.to));
+      let at = Math.max(start, toMin(range.from));
+      for (const [s,e] of iv) {
+        if (e <= at || s >= limit) continue;
+        if (s - at >= min) return { from: toHM(at), to: toHM(s), minutes: s - at, now: at === start };
+        at = Math.max(at, e);
+      }
+      if (limit - at >= min) return { from: toHM(at), to: toHM(limit), minutes: limit-at, now: at === start };
+    }
+    return null;
+  }
   let cur = start;
   for (const [s, e] of iv) {
     if (e <= cur) continue;

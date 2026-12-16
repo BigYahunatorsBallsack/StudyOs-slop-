@@ -31,7 +31,7 @@ export function Learn({ db, sub, setSub, timer, cardFilter, setCardFilter }) {
     <div className="space-y-4">
       <h2 className="page-title mb-1">Lernen</h2>
       <Tabs items={[["timer", "Timer"], ["einheiten", "Lerneinheiten"], ["karten", "Karteikarten"], ["pruefungen", "Prüfungen & Lernplan"], ["coach", "Lerncoach"]]} value={sub} onChange={setSub} label="Lernbereiche" />
-      {sub === "coach" && <Coach db={db} />}
+      {sub === "coach" && <Coach key={db.coachText || "local"} db={db} />}
       {sub === "timer" && <TimerView db={db} timer={timer} />}
       {sub === "einheiten" && <LogsView db={db} />}
       {sub === "karten" && <CardsView db={db} timer={timer} filter={cardFilter} setFilter={setCardFilter} />}

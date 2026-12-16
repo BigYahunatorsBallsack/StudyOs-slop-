@@ -99,7 +99,7 @@ export function Today({ db, onQuick, notice, whatNowOpen = false, setWhatNowOpen
   const off = offDay(t, data.settings);
   const changes = feedChanges(data.sessions, t);
   const sw = semesterSwitch(db.data, t);
-  const done = doneToday(data, t);
+  const done = doneToday(withoutArchived(db.data), t);
   /* Die nächste Prüfung steht groß da, sobald sie weniger als vier Wochen entfernt ist; die übrigen als Kärtchen */
   const bigExam = exams[0] && examCountdown(exams[0].date, t) ? exams[0] : null;
   const longDate = new Date(t + "T00:00:00").toLocaleDateString("de-DE", { day: "numeric", month: "long" });
@@ -186,8 +186,8 @@ export function Today({ db, onQuick, notice, whatNowOpen = false, setWhatNowOpen
       </Group>
     ),
     fristen: <UniDatesGroup settings={data.settings} today={t} />,
-    commute: commuteOf(db.data.settings) && db.cloud?.available && <Group id="commute" title="Weg zur Uni" className="group-card"><CommuteCard db={db} sessions={data.sessions} /></Group>,
-    mensa: mensaOf(db.data.settings) && <Group id="mensa" title="Mensa" className="group-card"><MensaCard canteen={mensaOf(db.data.settings)} /></Group>,
+    commute: (!data.settings.flexibleClasses || data.settings.todayOrder?.includes("commute")) && commuteOf(db.data.settings) && db.cloud?.available && <Group id="commute" title="Weg zur Uni" className="group-card"><CommuteCard db={db} sessions={data.sessions} /></Group>,
+    mensa: (!data.settings.flexibleClasses || data.settings.todayOrder?.includes("mensa")) && mensaOf(db.data.settings) && <Group id="mensa" title="Mensa" className="group-card"><MensaCard canteen={mensaOf(db.data.settings)} /></Group>,
   };
 
   return (

@@ -1,3 +1,4 @@
+import { WD } from "./constants.js";
 import { addDays, iso, sum, uid, validDate, wdIdx } from "./util.js";
 import { personalBusy, windowsOf } from "./blocks.js";
 import { rankedTasks } from "./priorities.js";
@@ -73,19 +74,56 @@ export function previewPackage(data, raw, today = iso()) {
   check(raw.length <= 500000, "Paket zu groß.");
   let input;
   try { input = JSON.parse(raw); } catch { throw Error("Bitte ein vollständiges JSON-Paket einfügen."); }
-  check(input?.studyos === 1 && Object.keys(input).every(k => k === "studyos" || lists.includes(k)), "Unbekanntes Paketformat.");
+  check(input?.studyos === 1 && Object.keys(input).every(k => k === "studyos" || k === "profile" || lists.includes(k)), "Unbekanntes Paketformat.");
   const items = [];
   let skipped = 0;
   const out = { ...data };
+  const matchModule = (code) => {
+    const matches = data.modules.filter(m => !m.archived && typeof code === "string" && code.trim() &&
+      (m.code === code || m.name === code || (!m.code && m.name?.endsWith("(" + code + ")"))));
+    check(matches.length === 1, "Modul fehlt oder ist nicht eindeutig: " + String(code).slice(0,100));
+    return matches[0];
+  };
+  if (input.profile) {
+    const p = input.profile;
+    check(Object.keys(p).every(k => ["windows","flex","practice"].includes(k)), "Unbekanntes Profilfeld.");
+    out.settings = { ...data.settings };
+    if (p.windows !== undefined) {
+      check(Array.isArray(p.windows) && p.windows.length === 7, "Sieben Tagesfenster werden benötigt.");
+      p.windows.forEach(line => {
+        check(typeof line === "string" && line.length <= 160, "Ungültiges Zeitfenster.");
+        windowsOf(line);
+      });
+      check(p.windows.some(line => line.trim()), "Mindestens einen Lerntag angeben.");
+      if (JSON.stringify(p.windows) !== JSON.stringify(data.settings.studyWindows)) {
+        out.settings.studyWindows = p.windows;
+        items.push("Lernfenster ersetzen · " + p.windows.map((s,i) => WD[i] + " " + (s || "frei")).join(" · "));
+      }
+    }
+    if (p.flex !== undefined) {
+      check(typeof p.flex === "boolean", "Flexibel muss ein Wahrheitswert sein.");
+      if (p.flex !== !!data.settings.flexibleClasses) {
+        out.settings.flexibleClasses = p.flex;
+        items.push(p.flex ? "Lehrveranstaltungen flexibel planen" : "Lehrveranstaltungen als feste Zeiten planen");
+      }
+    }
+    if (p.practice !== undefined) {
+      check(Array.isArray(p.practice) && p.practice.length <= 30, "Liste der Übungsmodule prüfen.");
+      const ids = new Set(p.practice.map(code => matchModule(code).id));
+      out.modules = data.modules.map(m => {
+        if (!ids.has(m.id) || m.practiceOnly) return m;
+        items.push(m.name + " · Aufgaben als freiwillig behandeln");
+        return { ...m, practiceOnly:true };
+      });
+    }
+  }
   for (const kind of lists) {
     const rows = input[kind] ?? [];
     check(Array.isArray(rows) && rows.length <= 300, "Maximal 300 Einträge pro Bereich.");
     out[kind] = [...data[kind]];
     for (const row of rows) {
       check(row && Object.keys(row).every(k => fields[kind].includes(k)), "Unbekanntes Feld in " + kind + ".");
-      const matches = data.modules.filter(m => !m.archived && row.module && (m.code === row.module || m.name === row.module));
-      check(matches.length === 1, "Modul fehlt oder ist nicht eindeutig: " + String(row.module).slice(0,100));
-      const m = matches[0], base = { moduleId:m.id, id:uid(), created:today };
+      const m = matchModule(row.module), base = { moduleId:m.id, id:uid(), created:today };
       const same = x => x.moduleId === m.id;
       let record, label;
       if (kind === "topics") {

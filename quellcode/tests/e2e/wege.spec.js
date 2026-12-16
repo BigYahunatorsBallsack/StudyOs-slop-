@@ -210,6 +210,8 @@ test('Kalender exportieren: Abgaben und Prüfungen als .ics, Lehrveranstaltungen
 });
 
 test('Eigene vorlesungsfreie Zeit: Termine darin fallen aus, Zeitraum lässt sich wieder entfernen', async ({ page }) => {
+  // Beide Vergleichstermine liegen außerhalb der eingebauten Weihnachtspause.
+  await page.clock.setSystemTime(new Date('2026-11-09T10:00:00'));
   await start(page, (day) => ({ sessions: [{ id: 'drin', moduleId: 'ds', type: 'Vorlesung', date: day(8), start: '10:00', end: '12:00' },
     { id: 'raus', moduleId: 'ds', type: 'Vorlesung', date: day(15), start: '10:00', end: '12:00' }] }));
   const range = await page.evaluate(() => { const day = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toLocaleDateString('sv-SE'); }; return [day(7), day(9)]; });

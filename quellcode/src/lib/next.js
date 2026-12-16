@@ -20,7 +20,7 @@ export function nextUp(data, today = iso(), now = nowHM()) {
   const block = (data.blocks || []).filter((b) => b.date === today && !b.done && b.end > now).sort(byTime)[0];
   if (block && block.start <= now) return { type: "block", item: block, moduleId: block.moduleId, when: "Jetzt bis " + block.end };
   const first = nextDeadline(data, today, now);
-  const urgent = first?.due <= today ? first : null;
+  const urgent = first?.due <= today && (!block || first.due === today) ? first : null;
   if (urgent) return { type: "homework", item: urgent, moduleId: urgent.moduleId, when: urgent.due < today ? `Überfällig seit ${diffDays(urgent.due, today)} ${diffDays(urgent.due, today) === 1 ? "Tag" : "Tagen"}` : urgent.dueTime && toMin(urgent.dueTime) < nowMin ? `Überfällig seit ${urgent.dueTime}` : `Abgabe heute${urgent.dueTime ? ` ${urgent.dueTime}` : ""}` };
 
   if (block && data.settings?.flexibleClasses) return { type: "block", item: block, moduleId: block.moduleId, when: "Lernblock um " + block.start };

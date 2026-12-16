@@ -26,3 +26,15 @@ test('Lerncoach prüft, ergänzt und speichert ohne die Sitzung zu ersetzen', as
   await expect(page.getByRole('button',{name:'Abschluss aktualisieren'})).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+
+test('Ein Profil-Link öffnet eine Vorschau und schreibt erst nach Bestätigung', async ({page}) => {
+  await start(page);
+  const pkg = {studyos:1,profile:{flex:true,windows:["09:00-12:00","","","","","",""],practice:["Diskrete Strukturen"]}};
+  await page.goto('./#lernpaket=' + encodeURIComponent(JSON.stringify(pkg)));
+  await page.getByRole('button',{name:'Paket prüfen'}).click();
+  await expect(page.getByText('3 neu · 0 bereits vorhanden')).toBeVisible();
+  expect((await stored(page)).settings.flexibleClasses).toBeFalsy();
+  await page.getByRole('button',{name:'Geprüfte Einträge hinzufügen'}).click();
+  await expect.poll(async () => (await stored(page)).settings.flexibleClasses).toBe(true);
+  await expect.poll(async () => (await stored(page)).modules[0].practiceOnly).toBe(true);
+});

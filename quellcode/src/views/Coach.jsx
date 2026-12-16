@@ -8,7 +8,7 @@ import { rankedTasks } from "../lib/priorities.js";
 import { FAILURES, LEVELS, OUTCOMES, learningReport, levelOf, practicePatch, previewPackage, saveDay } from "../lib/coach.js";
 
 export function Coach({ db }) {
-  const [tab, setTab] = useState("day");
+  const [tab, setTab] = useState(db.coachText ? "exchange" : "day");
   const day = iso();
   return <div className="space-y-4 coach">
     <Tabs label="Lerncoach" items={[["day","Tagesabschluss"],["practice","Wissenscheck"],["windows","Lernprofil"],["exchange","Austausch"]]} value={tab} onChange={setTab} />
@@ -76,7 +76,7 @@ function Profile({ db }) {
       {lines.map((line,i) => <label key={i} className="coach-window">{WD_LONG[i]}
         <input className="field w-full" type="text" maxLength={160} value={line} onChange={e => { setError(""); setLines(lines.map((v,j) => i === j ? e.target.value : v)); }} />
       </label>)}
-      <label className="coach-check"><input type="checkbox" checked={flex} onChange={e => setFlex(e.target.checked)} /> Vorlesungen, Übungen und Tutorien flexibel lernen. Die Originaltermine bleiben im Kalender.</label>
+      <label className="coach-check"><input type="checkbox" checked={flex} onChange={e => setFlex(e.target.checked)} /> Vorlesungen, Übungen und Tutorien flexibel lernen. Die Originaltermine bleiben im Kalender. Mensa und Anfahrt entfallen in der Standardansicht.</label>
       <h3 className="section-title">Freiwillige Aufgaben</h3>
       <p className="text-xs text-slate-400">Diese Module bleiben unter Abgaben → Freiwillig verfügbar. Ihre Übungen verdrängen keine Pflichtabgaben auf der Startseite.</p>
       {ms.map(m => <label className="coach-check" key={m.id}><input type="checkbox" checked={opt.includes(m.id)} onChange={e => setOpt(e.target.checked ? [...opt,m.id] : opt.filter(id => id !== m.id))} />{m.name}</label>)}
@@ -119,7 +119,7 @@ function Practice({ db, day }) {
 }
 
 function Exchange({ db, day }) {
-  const [raw,setRaw] = useState("");
+  const [raw,setRaw] = useState(db.coachText || "");
   const [preview,setPreview] = useState(null);
   const [error,setError] = useState("");
   const [show,setShow] = useState(false);
@@ -137,9 +137,10 @@ function Exchange({ db, day }) {
     </Card>
     <Card title="Lernpaket übernehmen">
       <div className="space-y-3 text-sm">
-        <p>Ergänzt Lernblöcke, Prüfungen, Themen und Karten. Vorhandene Einträge bleiben erhalten.</p>
+        <p>Ergänzt Lernblöcke, Prüfungen, Themen und Karten. Prüfe auch Änderungen am Lernprofil. Ein Link allein speichert nichts.</p>
         <textarea className="field w-full" aria-label="Lernpaket als JSON" rows={5} maxLength={500000} value={raw} onChange={e => {setRaw(e.target.value); setPreview(null); setError("");}} placeholder='{"studyos":1,"topics":[{"module":"Modulnummer","title":"Thema"}]}' />
         <button className="btn btn-ghost" disabled={!raw.trim()} onClick={check}>Paket prüfen</button>
+        {db.coachText && <button className="btn btn-ghost" onClick={db.clearPackage}>Paket verwerfen</button>}
         {error && <p role="alert">{error}</p>}
         {preview && <><p role="status">{preview.items.length} neu · {preview.skipped} bereits vorhanden</p>
           <ul className="coach-report">{preview.items.map((s,i) => <li key={i}>{s}</li>)}</ul>
@@ -147,7 +148,7 @@ function Exchange({ db, day }) {
           <button className="btn btn-primary" disabled={stale || !preview.items.length} onClick={() => {
             if (db.getData() !== preview.base) { setError("Daten geändert. Bitte erneut prüfen."); return; }
             db.withUndo("Lernpaket ergänzt.", () => preview.data);
-            setRaw(""); setPreview(null);
+            setRaw(""); setPreview(null); db.clearPackage();
           }}>Geprüfte Einträge hinzufügen</button></>}
       </div>
     </Card>
