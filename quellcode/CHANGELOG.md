@@ -2,6 +2,10 @@
 
 ## Unveröffentlicht
 
+## 3.1.0
+- **Automatische Lernblöcke** – Unter Woche oder im Lernprofil einschalten. StudyOS plant die nächsten sieben Tage, lässt bearbeitete Blöcke stehen und zeigt Reserven separat.
+- **Videozeit und Selbsttest** – Das Wiedergabetempo pro Modul und die verbleibende Laufzeit bestimmen, in welchen Block eine Vorlesung passt. Flexible Uni-Termine lassen sich im Kalender einblenden.
+
 ## 3.0.0
 - **Lerncoach** – Lernfenster und freiwillige Übungen festlegen, Themen überprüfen, den Tag abschließen und Lernpakete vor dem Hinzufügen prüfen.
 - **Heute und Woche** – Fällige Aufgaben kommen vor alten Fristen. Eindeutige Moodle-Doppelungen ohne Modul erscheinen in der Planung einmal. Die Navigation lässt den Kalender frei.

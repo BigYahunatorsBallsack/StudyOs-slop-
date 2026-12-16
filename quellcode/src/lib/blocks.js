@@ -1,6 +1,7 @@
 /* Lernblöcke: geplante Lernzeit in freien Lücken zwischen Lehrveranstaltungen */
 import { flexible, rankedTasks } from "./priorities.js";
-import { addDays, iso, pad2, wdIdx } from "./util.js";
+import { parseWatch } from "./tum.js";
+import { addDays, iso, pad2, wdIdx, fmtMin, fmtShort } from "./util.js";
 
 export const toMin = (hm) => { const [h, m] = String(hm || "0:0").split(":").map(Number); return (h || 0) * 60 + (m || 0); };
 export const toHM = (min) => `${pad2(Math.floor(min / 60))}:${pad2(min % 60)}`;
@@ -83,14 +84,43 @@ export function windowsOf(line) {
 
 export const personalBusy = (data, date) => busyOn({ ...data, sessions: data.sessions.filter((s) => !flexible(s, data.settings)) }, date);
 
-export function personalBlocks(data, days, now = new Date()) {
+/* Mehrere Hörsäle für denselben Termin sind eine Aufzeichnung. */
+export function playbackRate(module) {
+  return [1,1.25,1.5,1.75,2].includes(module?.playbackRate) ? module.playbackRate : 1.25;
+}
+
+function recordings(data, modules, today) {
+  const planned = new Set((data.blocks || []).filter(b => b.done || b.date >= today).map(b => b.videoKey).filter(Boolean));
+  const rates = new Map(modules.map(m => [m.id,playbackRate(m)]));
+  const byTime = new Map();
+  for (const s of data.sessions) {
+    if (!rates.has(s.moduleId) || s.cancelled || !/vorlesung/i.test(s.type)) continue;
+    const key = [s.moduleId,s.date,s.start,s.end].join("|");
+    if (planned.has(key)) continue;
+    const duration = Math.max(0, toMin(s.end)-toMin(s.start)) || 90;
+    const left = s.attended ? 0 : Math.max(0,duration - (parseWatch(s.watchedTo) || 0)/60);
+    const rate = rates.get(s.moduleId);
+    const minutes = Math.ceil(left/rate);
+    if (!byTime.has(key) || byTime.get(key).minutes > minutes) {
+      byTime.set(key,{ key, date:s.date, start:s.start, moduleId:s.moduleId, minutes, rate });
+    }
+  }
+  return [...byTime.values()].filter(w => w.minutes > 0)
+    .sort((a,b) => (a.date+a.start).localeCompare(b.date+b.start));
+}
+
+export function personalBlocks(data, days, now = new Date(), skip = (_time) => false) {
   const today = iso(now), curr = Math.ceil((now.getHours() * 60 + now.getMinutes()) / 15) * 15;
   const modules = data.modules.filter((m) => !m.archived && (!m.status || m.status === "belegt"));
   if (!modules.length) return [];
   const out = [], counts = new Map(), active = new Set(modules.map(m => m.id));
   const upcoming = rankedTasks(data, today).filter(h => active.has(h.moduleId));
-  const queue = data.topics.filter(x => active.has(x.moduleId) && x.practice?.due).sort((a,b) => a.practice.due.localeCompare(b.practice.due));
-  const watches = data.sessions.filter(s => active.has(s.moduleId) && !s.cancelled && !s.attended && /vorlesung/i.test(s.type) && s.date < today).sort((a,b)=>a.date.localeCompare(b.date));
+  const existing = data.blocks || [];
+  const assigned = new Set(existing.filter(b => b.date >= today).map(b => b.practiceId));
+  const queue = data.topics.filter(x => active.has(x.moduleId) && x.practice?.due && !assigned.has(x.id)).sort((a,b) => a.practice.due.localeCompare(b.practice.due));
+  const watches = recordings(data, modules, today);
+  const count = (map,id) => map.set(id,(map.get(id) || 0)+1);
+  for (const b of existing) if (b.homeworkId && b.date >= addDays(today,-4)) count(counts,b.homeworkId);
   let rotate = 0;
   for (const date of new Set(days)) {
     if (date < today || data.exams.some(e => e.date === date && !e.time)) continue;
@@ -100,6 +130,7 @@ export function personalBlocks(data, days, now = new Date()) {
     const yesterday = data.notes?.find(n => n.checkIn?.date === addDays(date, -1))?.checkIn;
     const light = yesterday?.energy <= 3;
     const daily = new Map();
+    for (const b of existing) if (b.homeworkId && b.date === date) count(daily,b.homeworkId);
     for (const win of ranges) {
       if (light && win.reserve) continue;
       for (const gap of freeGaps(busy, { from:win.from, to:win.to, gap:10, min:25 })) {
@@ -107,25 +138,44 @@ export function personalBlocks(data, days, now = new Date()) {
         const limit = toMin(gap.end);
         while (limit - start >= 25) {
           const end = Math.min(start + (light ? 60 : 90), limit);
+          const time = {date,start:toHM(start),end:toHM(end)};
+          const length = end-start;
+          start = end + 15;
+          if (skip(time)) continue;
           const h = !win.reserve && upcoming.find(h => h.due <= addDays(date, 4) &&
-            (h.due > date || (h.due === date && (h.dueTime || "23:59") >= toHM(end))) &&
+            (h.due > date || (h.due === date && (h.dueTime || "23:59") >= time.end)) &&
             (daily.get(h.id) || 0) < 3 && (counts.get(h.id) || 0) < 6);
           const topic = !h && queue[0]?.practice.due <= date && queue.shift();
-          const watch = !h && !topic && !win.reserve && watches.shift();
+          const watchIndex = !h && !topic && !win.reserve ? watches.findIndex(w => w.date < date && w.minutes + 10 <= length) : -1;
+          const watch = watchIndex < 0 ? null : watches.splice(watchIndex,1)[0];
           const exam = !h && !topic && !watch && !win.reserve && data.exams.filter(e => active.has(e.moduleId) && e.date > date && e.date <= addDays(date, 10)).sort((a,b) => a.date.localeCompare(b.date))[0];
           const target = h || topic || watch || exam;
           const moduleId = target ? target.moduleId : modules[rotate++ % modules.length].id;
-          const title = h ? h.title : topic ? "Abruf · " + topic.title : watch ? "Aufzeichnung " + watch.date + " und Selbsttest" : exam ? "Klausurtraining unter Zeitdruck" : win.reserve ? "Reserve · Karten oder Kurzaufgabe" : "Üben ohne Hilfen";
-          if (h) {
-            daily.set(h.id, (daily.get(h.id) || 0) + 1);
-            counts.set(h.id, (counts.get(h.id) || 0) + 1);
-          }
-          out.push({ date, start: toHM(start), end: toHM(end), title: win.reserve && topic ? "Reserve · " + title : title,
-            moduleId, kind: exam ? "Klausurvorbereitung" : watch || topic ? "Nacharbeiten" : "Übung/Hausaufgabe" });
-          start = end + 15;
+          const title = h ? h.title : topic ? "Abruf · " + topic.title :
+            watch ? "Aufzeichnung " + fmtShort(watch.date) + " · " + watch.minutes + " min bei " + String(watch.rate).replace(".",",") + "× + " + (length-watch.minutes) + " min Selbsttest" :
+            exam ? "Klausurtraining unter Zeitdruck" : win.reserve ? "Karten oder Kurzaufgabe" : "Üben ohne Hilfen";
+          if (h) { count(daily,h.id); count(counts,h.id); }
+          out.push({ ...time, title:(win.reserve ? "Reserve · " : "") + title, moduleId,
+            kind: exam ? "Klausurvorbereitung" : watch || topic ? "Nacharbeiten" : "Übung/Hausaufgabe",
+            ...(win.reserve ? {reserve:true} : {}), ...(h ? {homeworkId:h.id} : {}),
+            ...(topic ? {practiceId:topic.id} : {}), ...(watch ? {videoKey:watch.key, videoMinutes:watch.minutes} : {}) });
         }
       }
     }
   }
   return out;
+}
+
+export function plannedTime(blocks, days) {
+  let total = 0, video = 0, reserve = 0;
+  for (const b of blocks || []) {
+    if (!days.includes(b.date)) continue;
+    const minutes = Math.max(0,toMin(b.end)-toMin(b.start));
+    if (b.reserve || b.title?.startsWith("Reserve · ")) { reserve += minutes; continue; }
+    total += minutes;
+    video += Math.min(minutes,Math.max(0,Number(b.videoMinutes) || 0));
+  }
+  if (!total && !reserve) return "";
+  return [total && fmtMin(total) + " geplant",video && fmtMin(video) + " Video + " + fmtMin(total-video) + " aktiv",
+    reserve && fmtMin(reserve) + " Reserve"].filter(Boolean).join(" · ");
 }

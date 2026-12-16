@@ -3,7 +3,7 @@ import { Card, Tabs } from "../ui/primitives.jsx";
 import { Select } from "../ui/select.jsx";
 import { WD_LONG } from "../lib/constants.js";
 import { fmtMin, fmtShort, iso, sum } from "../lib/util.js";
-import { windowsOf } from "../lib/blocks.js";
+import { playbackRate, windowsOf } from "../lib/blocks.js";
 import { rankedTasks } from "../lib/priorities.js";
 import { FAILURES, LEVELS, OUTCOMES, learningReport, levelOf, practicePatch, previewPackage, saveDay } from "../lib/coach.js";
 
@@ -56,6 +56,8 @@ function Day({ db, day }) {
 function Profile({ db }) {
   const d = db.data, ms = d.modules.filter(m => !m.archived);
   const [lines, setLines] = useState(() => WD_LONG.map((_,i) => d.settings.studyWindows?.[i] || ""));
+  const [rates,setRates] = useState(() => Object.fromEntries(ms.map(m => [m.id,playbackRate(m)])));
+  const [auto,setAuto] = useState(!!d.settings.autoBlocks);
   const [flex, setFlex] = useState(!!d.settings.flexibleClasses);
   const [opt, setOpt] = useState(() => ms.filter(m => m.practiceOnly).map(m => m.id));
   const [error,setError] = useState("");
@@ -64,9 +66,10 @@ function Profile({ db }) {
       try { windowsOf(line); } catch (e) { setError(WD_LONG[i] + " · " + e.message); return; }
     }
     setError("");
+    if (auto && !lines.some(l => l.trim())) { setError("Für den Automatikmodus mindestens ein Lernfenster eintragen."); return; }
     db.withUndo("Lernprofil gespeichert.", data => ({ ...data,
-      settings: { ...data.settings, flexibleClasses:flex, studyWindows:lines.some(l => l.trim()) ? lines : null },
-      modules: data.modules.map(m => !ms.some(x => x.id === m.id) || !!m.practiceOnly === opt.includes(m.id) ? m : { ...m, practiceOnly:opt.includes(m.id) }),
+      settings: { ...data.settings, autoBlocks:auto, flexibleClasses:flex, studyWindows:lines.some(l => l.trim()) ? lines : null },
+      modules: data.modules.map(m => !ms.some(x => x.id === m.id) || (!!m.practiceOnly === opt.includes(m.id) && playbackRate(m) === rates[m.id]) ? m : { ...m, practiceOnly:opt.includes(m.id), playbackRate:rates[m.id] }),
     }));
   }
   return <Card title="Deine Lernwoche">
@@ -76,13 +79,22 @@ function Profile({ db }) {
       {lines.map((line,i) => <label key={i} className="coach-window">{WD_LONG[i]}
         <input className="field w-full" type="text" maxLength={160} value={line} onChange={e => { setError(""); setLines(lines.map((v,j) => i === j ? e.target.value : v)); }} />
       </label>)}
-      <label className="coach-check"><input type="checkbox" checked={flex} onChange={e => setFlex(e.target.checked)} /> Vorlesungen, Übungen und Tutorien flexibel lernen. Die Originaltermine bleiben im Kalender. Mensa und Anfahrt entfallen in der Standardansicht.</label>
+      <label className="coach-check"><input type="checkbox" checked={flex} onChange={e => setFlex(e.target.checked)} /> Vorlesungen, Übungen und Tutorien flexibel lernen. Im Kalender kannst du die Originaltermine einblenden. Mensa und Anfahrt entfallen in der Standardansicht.</label>
+      <label className="coach-check"><input type="checkbox" checked={auto} onChange={e => setAuto(e.target.checked)} /> Lernblöcke automatisch eintragen</label>
+      <p className="text-xs text-slate-400">Die nächsten sieben Tage werden beim Öffnen und bei Änderungen geplant. Bearbeitete Blöcke bleiben fest. Beim Pausieren bleiben die Einträge im Kalender.</p>
+      <h3 className="section-title">Wiedergabetempo</h3>
+      <p className="text-xs text-slate-400">Video und anschließender Selbsttest teilen sich einen Lernblock. Die Videodauer wird aus dem Stundenplan und deinem Fortschritt geschätzt.</p>
+      {ms.map(m => <div key={m.id} className="space-y-1"><p className="break-words">{m.name}</p>
+        <Select className="field w-full" aria-label={"Tempo für " + m.name} value={String(rates[m.id])} onChange={e => setRates({...rates,[m.id]:Number(e.target.value)})}>
+          {[1,1.25,1.5,1.75,2].map(n => <option key={n} value={String(n)}>{String(n).replace(".",",")}×</option>)}
+        </Select>
+      </div>)}
       <h3 className="section-title">Freiwillige Aufgaben</h3>
       <p className="text-xs text-slate-400">Diese Module bleiben unter Abgaben → Freiwillig verfügbar. Ihre Übungen verdrängen keine Pflichtabgaben auf der Startseite.</p>
       {ms.map(m => <label className="coach-check" key={m.id}><input type="checkbox" checked={opt.includes(m.id)} onChange={e => setOpt(e.target.checked ? [...opt,m.id] : opt.filter(id => id !== m.id))} />{m.name}</label>)}
       {error && <p role="alert">{error}</p>}
       <button className="btn btn-primary" onClick={save}>Lernprofil speichern</button>
-      <p className="text-xs text-slate-400">Danach unter Woche → Lernblöcke vorschlagen die Woche prüfen und übernehmen.</p>
+      <p className="text-xs text-slate-400">{auto ? "Die Blöcke erscheinen direkt unter Heute und Woche." : "Unter Woche kannst du Lernblöcke auch einzeln vorschlagen lassen."}</p>
     </div>
   </Card>;
 }

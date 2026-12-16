@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback, Suspense, lazy } from "react";
 import { useCloudSync } from "./cloud/useCloudSync.js";
+import { autoPlan } from "./lib/autoPlan.js";
 import { blockDone } from "./lib/blocks.js";
 import { COLL, COLLS, DATA_VERSION, DONE_HW } from "./lib/constants.js";
 import { buildWeeklySeries, emptyData } from "./lib/data.js";
@@ -456,6 +457,22 @@ export default function App() {
   useEffect(() => { if (cloud.phase === "ready") uploadShared(); }, [cloud.phase]);
   const syncOn = cloud.phase === "ready" && ready && !loadError;
   const syncHold = !ready || cloud.phase === "loading" || (syncOn && !cloud.settled);
+  /* Erst nach dem ersten Abgleich planen. Auch nach Standby den Horizont fortschreiben. */
+  const [planningDay,setPlanningDay] = useState(() => iso());
+  useEffect(() => {
+    if (!data.settings.autoBlocks) return;
+    const wake = () => setPlanningDay(iso());
+    wake();
+    const id = setInterval(wake,60000);
+    document.addEventListener("visibilitychange",wake);
+    return () => { clearInterval(id); document.removeEventListener("visibilitychange",wake); };
+  },[data.settings.autoBlocks]);
+  useEffect(() => {
+    if (syncHold || loadError || !data.settings.autoBlocks) return;
+    const now = new Date();
+    const planned = autoPlan(data,now);
+    if (planned !== data) change(d => d === data ? planned : autoPlan(d,now));
+  },[syncHold,loadError,planningDay,data]);
   /* Timer geräteübergreifend: nur mit eingerichtetem Cloud-Sync (siehe app/useTimer.js) */
   const { timer, timerApi } = useTimer({
     sound: !!data.settings.sound,

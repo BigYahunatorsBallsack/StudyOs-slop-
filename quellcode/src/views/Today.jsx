@@ -29,7 +29,7 @@ import { PullRefresh } from "../ui/pull.jsx";
 import { offDay } from "../lib/holidays.js";
 import { describeChange, feedChanges } from "../lib/feed.js";
 import { semesterSwitch } from "../lib/curriculum.js";
-import { blockDone } from "../lib/blocks.js";
+import { blockDone, plannedTime } from "../lib/blocks.js";
 import { DueCrowding, ExamCountdown, RoomLabel } from "../ui/rows.jsx";
 import { UniDatesGroup } from "./UniDates.jsx";
 
@@ -132,6 +132,7 @@ export function Today({ db, onQuick, notice, whatNowOpen = false, setWhatNowOpen
         <span><b>{fmtMin(minWeek)}</b>{goalMin ? ` von ${fmtMin(goalMin)}` : ""} diese Woche</span>
         <span className="streak" data-tier={streak >= 30 ? 4 : streak >= 7 ? 3 : streak >= 3 ? 2 : streak >= 1 ? 1 : 0}><i className="streak-flame" aria-hidden="true" /><b>{streak}</b> {streak === 1 ? "Tag" : "Tage"} Serie</span>
       </div>
+      {blocksToday.length > 0 && <p className="page-sub mt-2">Heute · {plannedTime(blocksToday,[t])}</p>}
       {goalMin > 0 && <Bar value={minWeek} max={goalMin} label="Wochenziel Lernzeit" className="mt-2" />}
     </>,
     week: week && <WeekCard db={db} w={week} />,
