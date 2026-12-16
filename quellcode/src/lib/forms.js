@@ -41,6 +41,7 @@ export function formDef(kind, d) {
       { k: "weeklyGoal", l: "Lernziel pro Woche in Stunden (optional)", t: "decimal", min: 0, max: 80, ph: "z. B. 4", half: true },
       { k: "liveUrl", l: "Aufzeichnungen (TUM-Live-Link)", t: "url", ph: "https://live.rbg.tum.de/…", half: true },
       { k: "links", l: "Links (optional)", t: "links", hint: "Moodle-Kurs, Artemis, Zulip, Skript … Bekannte Seiten bekommen ihren Namen von selbst; der Artemis-Kurs aus dem Abo steht schon da." },
+      { k: "practiceOnly", l: "Hausaufgaben als freiwillige Übungen planen", t: "checkbox" },
       { k: "gop", l: "Zählt zur Grundlagenprüfung (GOP)", t: "checkbox" },
       { k: "semesterStart", l: "Semesterbeginn (optional)", t: "date", half: true, hint: "Für die Workload-Ampel; sonst zählt der erste Termin." },
       { k: "color", l: "Farbe", t: "color", def: () => pickColor(d.modules) },

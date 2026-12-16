@@ -12,6 +12,7 @@ import { btnGhost, btnPrimary, focusRing, inputCls, inputFlex } from "../ui/styl
 import { useRemaining } from "../ui/timer.jsx";
 import { ShareDeck } from "./Share.jsx";
 import { PlaceLinks } from "../ui/links.jsx";
+import { Coach } from "./Coach.jsx";
 import { ExamMode } from "./ExamMode.jsx";
 import { Markdown } from "../ui/markdown.jsx";
 import { weakByTag, weakCards } from "../lib/progress.js";
@@ -29,7 +30,8 @@ export function Learn({ db, sub, setSub, timer, cardFilter, setCardFilter }) {
   return (
     <div className="space-y-4">
       <h2 className="page-title mb-1">Lernen</h2>
-      <Tabs items={[["timer", "Timer"], ["einheiten", "Lerneinheiten"], ["karten", "Karteikarten"], ["pruefungen", "Prüfungen & Lernplan"]]} value={sub} onChange={setSub} label="Lernbereiche" />
+      <Tabs items={[["timer", "Timer"], ["einheiten", "Lerneinheiten"], ["karten", "Karteikarten"], ["pruefungen", "Prüfungen & Lernplan"], ["coach", "Lerncoach"]]} value={sub} onChange={setSub} label="Lernbereiche" />
+      {sub === "coach" && <Coach db={db} />}
       {sub === "timer" && <TimerView db={db} timer={timer} />}
       {sub === "einheiten" && <LogsView db={db} />}
       {sub === "karten" && <CardsView db={db} timer={timer} filter={cardFilter} setFilter={setCardFilter} />}

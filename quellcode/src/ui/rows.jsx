@@ -1,3 +1,4 @@
+import { optionalTask } from "../lib/priorities.js";
 import React, { useState } from "react";
 import { DONE_HW, HW_STATUS, TOPIC_STATES, WD } from "../lib/constants.js";
 import { dueInfo, examCountdown } from "../lib/data.js";
@@ -96,7 +97,7 @@ export function HomeworkRow({ h, db }) {
       <div className="flex items-start gap-3">
         <button onClick={() => db.openForm("homework", h)} className="row-main min-w-0 flex-1">
           <p className={`row-title truncate ${done ? "line-through" : ""}`}>{h.title}</p>
-          <p className="row-meta truncate">{m?.name}{h.partners?.length ? ` · ${withText(h.partners)}` : ""}{h.files?.length ? ` · ${h.files.length} ${h.files.length === 1 ? "Anhang" : "Anhänge"}` : ""}{typical ? <span title={`Median deiner Timer-Zeit für ${typical.count} erledigte Blätter`}> · {fmtTypical(typical.minutes)}</span> : null}</p>
+          <p className="row-meta truncate">{m?.name}{optionalTask(db.data, h) ? " · freiwillig" : ""}{h.partners?.length ? ` · ${withText(h.partners)}` : ""}{h.files?.length ? ` · ${h.files.length} ${h.files.length === 1 ? "Anhang" : "Anhänge"}` : ""}{typical ? <span title={`Median deiner Timer-Zeit für ${typical.count} erledigte Blätter`}> · {fmtTypical(typical.minutes)}</span> : null}</p>
           <p className={`text-xs font-semibold ${dl.cls}`}>{h.missed && !done ? "nicht abgegeben, " : ""}{dl.text}{h.status === "bewertet" && h.maxPoints ? `, ${h.points ?? 0} von ${h.maxPoints} Punkten` : ""}</p>
         </button>
         {!done && <button className="btn btn-ghost btn-icon shrink-0" onClick={() => db.focusOn("homework", h)} aria-label={`Timer starten: ${h.title}`} title="Timer starten"><Icon name="play" className="h-4 w-4" /></button>}
@@ -157,7 +158,7 @@ export function TopicRow({ x, db, minutes }) {
       <div className="flex items-start justify-between gap-2">
         <button onClick={() => db.openForm("topic", x)} className="row-main min-w-0">
           <p className="row-title">{x.title}</p>
-          <p className="row-meta">{minutes ? fmtMin(minutes) + " gelernt" : "noch keine Lernzeit"}</p>
+          <p className="row-meta">{minutes ? fmtMin(minutes) + " gelernt" : "noch keine Lernzeit"}{x.practice && " · Selbsttest " + x.practice.level + "/5"}</p>
         </button>
         <div className="flex shrink-0" role="group" aria-label={`Selbsteinschätzung ${x.title}`}>
           {[1, 2, 3, 4, 5].map((n) => (

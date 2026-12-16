@@ -6,6 +6,7 @@ import { Tabs } from "../ui/primitives.jsx";
 import { SelectToggle } from "../ui/selection.jsx";
 import { isActive } from "../lib/data.js";
 import { SessionPopover, useHoverCard } from "../ui/session.jsx";
+import { combinedHomework } from "../lib/priorities.js";
 import { suggestBlocks } from "../lib/blocks.js";
 import { sessionCoverage } from "../lib/study.js";
 import { offDay } from "../lib/holidays.js";
@@ -41,7 +42,8 @@ function layoutDay(events) {
   return out;
 }
 
-export function WeekView({ db, compact = false }) {
+export function WeekView({ db: source, compact = false }) {
+  const db = { ...source, data: { ...source.data, homework: combinedHomework(source.data) } };
   const { data } = db, t = iso();
   const [ws, setWs] = useState(weekStart(t));
   const [mode, setMode] = useState(() => { try { return localStorage.getItem("studyos-week-mode") || "raster"; } catch { return "raster"; } });
@@ -482,7 +484,7 @@ function BlockSuggestions({ db, days }) {
         <div className="surface mt-2">
           {list.length ? (
             <>
-              <p className="text-xs text-slate-400">Freie Zeit zwischen deinen Veranstaltungen (mit 15 Minuten Puffer):</p>
+              <p className="text-xs text-slate-400">{db.data.settings.studyWindows ? "Deine Lernfenster mit Pausen. Reserve ist optional. Prüfe die Vorschläge vor dem Übernehmen." : "Freie Zeit zwischen deinen Veranstaltungen (mit 15 Minuten Puffer):"}</p>
               <ul className="mt-2 space-y-2">
                 {list.map((x) => { const m = db.mod(x.moduleId); return (
                   <li key={x.date + x.start + x.moduleId} className="flex items-center gap-3" style={{ "--mod": m?.color }}>
@@ -496,7 +498,7 @@ function BlockSuggestions({ db, days }) {
               </ul>
               {list.length > 1 && <button className="btn btn-primary mt-3" onClick={() => { add(list); setOpen(false); }}>Alle {list.length} übernehmen</button>}
             </>
-          ) : <p className="text-sm text-slate-400">Keine passenden Lücken (mindestens 60 Minuten) an den restlichen Tagen mit Veranstaltungen. Mit › zur nächsten Woche blättern.</p>}
+          ) : <p className="text-sm text-slate-400">Keine passenden Zeitfenster mehr. Mit › zur nächsten Woche blättern.</p>}
         </div>
       )}
     </div>

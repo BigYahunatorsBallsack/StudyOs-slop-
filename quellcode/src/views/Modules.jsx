@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { DONE_HW, MODULE_STATUS, RING_COLORS } from "../lib/constants.js";
+import { rankedTasks } from "../lib/priorities.js";
+import { MODULE_STATUS, RING_COLORS } from "../lib/constants.js";
 import { dueInfo, isActive, moduleStats } from "../lib/data.js";
 import { byOrder, byTime, diffDays, fmt, fmtDec, fmtH, fmtMin, fmtShort, isHeld, iso, pct, sum } from "../lib/util.js";
 import { Bar, Card, Empty, RingLegend, Stat, Tabs, TriRing } from "../ui/primitives.jsx";
@@ -119,7 +120,7 @@ export function ModuleDetail({ db, id, onBack }) {
   const cards = data.cards.filter((x) => x.moduleId === id);
   const exams = data.exams.filter((x) => x.moduleId === id).sort((a, b) => a.date.localeCompare(b.date));
   const nextSes = sessions.find((x) => !isHeld(x) && isActive(x));
-  const nextHw = hw.find((x) => !DONE_HW.has(x.status));
+  const nextHw = rankedTasks(data, t).find((x) => x.moduleId === id);
   const nextExam = exams.find((x) => x.date >= t);
   const nextDue = nextHw && dueInfo(nextHw.due, false, nextHw.dueTime);
   const topicMin = (tid) => sum(logs.filter((l) => l.topicId === tid), (l) => l.minutes);
@@ -172,7 +173,7 @@ export function ModuleDetail({ db, id, onBack }) {
             </div>
           </Card>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            <Stat label="Gesamtfortschritt" value={pct(s.overall)} />
+            <Stat label="Bearbeitungsstand" value={pct(s.overall)} sub={topics.length ? "Termine, Aufgaben und Themen" : "Ohne Wissenstest"} />
             <Stat label="Lernzeit" value={fmtMin(s.minutes)} />
             <Stat label="Punkte HA" value={s.pointsQuote === null ? "–" : pct(s.pointsQuote)} sub={s.maxPts ? `${s.pts}/${s.maxPts}` : "noch nichts bewertet"} />
             <Stat label="Karten fällig" value={cards.filter((c) => c.due <= t).length} sub={`${cards.length} gesamt`} />

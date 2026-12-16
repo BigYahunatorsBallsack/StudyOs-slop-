@@ -315,6 +315,23 @@ kbd, .kbd { font-family: var(--font-body); font-size: .75rem; font-weight: 600; 
 }
 .split-side .grid-head { top: 0; }
 
+/* Lerncoach: schmale Geräte stapeln Label und Eingabe, lange Titel umbrechen. */
+.coach, .coach .surface { min-width: 0; overflow-wrap: anywhere; }
+.coach-window { display: grid; grid-template-columns: 7rem minmax(0, 1fr); align-items: center; gap: .35rem; }
+.coach-check, .coach-line, .coach-range { display: flex; align-items: center; gap: .75rem; }
+.coach-check input, .coach-range input { accent-color: var(--accent); }
+.coach-check input { flex-shrink: 0; width: 1.1rem; height: 1.1rem; }
+.coach-range { font-size: .875rem; flex-wrap: wrap; }
+.coach-range input { flex: 1 1 10rem; min-width: 0; }
+.coach-line { justify-content: space-between; width: 100%; text-align: left; font-size: .875rem; padding: .8rem 0; border-top: 1px solid var(--line); }
+.coach-line b { flex-shrink: 0; font-size: .8rem; color: var(--accent-text); }
+.coach-stats { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .65rem; margin-bottom: .85rem; }
+.coach-stats span { color: var(--muted); font-size: .75rem; }
+.coach-stats b { display: block; color: var(--text); font-size: 1.1rem; }
+.coach-report { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 45vh; overflow-y: auto; margin: .75rem 0; font-size: .8rem; }
+.coach-report li { padding: .55rem 0; border-bottom: 1px solid var(--line); }
+@media (max-width: 500px) { .coach-window { grid-template-columns: 1fr; } .coach-line { flex-wrap: wrap; } }
+
 /* ---- Monatsansicht ---- */
 .month { display: flex; flex-direction: column; gap: 4px; }
 .month-row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }

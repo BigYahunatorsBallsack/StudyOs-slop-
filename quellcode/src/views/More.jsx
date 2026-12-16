@@ -1,3 +1,4 @@
+import { combinedHomework, optionalTask } from "../lib/priorities.js";
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import { DONE_HW, WD } from "../lib/constants.js";
 import { isActive } from "../lib/data.js";
@@ -57,17 +58,21 @@ export function HomeworkAll({ db }) {
   const { data } = db;
   const [filter, setFilter] = useState("offen");
   const [mod, setMod] = useState("all");
-  const list = data.homework
+  const combined = combinedHomework(data);
+  const hidden = data.homework.length - combined.length;
+  const tasks = combined.filter((h) => !optionalTask(data, h) && !h.missed);
+  const list = (filter === "alle" ? data.homework : filter === "praxis" ? combined.filter((h) => optionalTask(data, h)) : tasks)
     .filter((h) => mod === "all" || h.moduleId === mod)
     .filter((h) => (filter === "offen" ? !DONE_HW.has(h.status) : filter === "erledigt" ? DONE_HW.has(h.status) : true))
     .sort((a, b) => (filter === "erledigt" ? (b.due || "").localeCompare(a.due || "") : (a.due || "9999").localeCompare(b.due || "9999")));
-  const open = data.homework.filter((h) => !DONE_HW.has(h.status));
+  const open = tasks.filter((h) => !DONE_HW.has(h.status));
   const overdue = open.filter((h) => h.due && h.due < iso()).length;
   return (
     <div className="space-y-3">
-      <p className="text-sm text-slate-300">{open.length} offen{overdue ? <span className="text-rose-400"> · {overdue} überfällig</span> : null} · {data.homework.length - open.length} erledigt</p>
+      <p className="text-sm text-slate-300">{open.length} offen{overdue ? <span className="text-rose-400"> · {overdue} überfällig</span> : null} · {tasks.length - open.length} erledigt</p>
+      {hidden > 0 && <p className="text-xs text-slate-400">{hidden} mögliche Moodle-Doppelungen zusammen angezeigt. Unter „Alle“ bleiben die Originale sichtbar.</p>}
       <div className="flex flex-wrap items-center gap-2">
-        <Tabs items={[["offen", "Offen"], ["erledigt", "Erledigt"], ["alle", "Alle"]]} value={filter} onChange={setFilter} label="Filter Hausaufgaben" />
+        <Tabs items={[["offen", "Offen"], ["erledigt", "Erledigt"], ["praxis", "Freiwillig"], ["alle", "Alle"]]} value={filter} onChange={setFilter} label="Filter Hausaufgaben" />
         <label htmlFor="hwa-mod" className="sr-only">Modul filtern</label>
         <Select id="hwa-mod" className={inputFlex} value={mod} onChange={(e) => setMod(e.target.value)}>
           <option value="all">Alle Module</option>

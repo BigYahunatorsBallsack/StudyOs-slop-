@@ -1,5 +1,6 @@
 /* Überblick: Wochensumme im Wochenkopf und „als Nächstes fällig“ je Modul für die Modulliste */
-import { DONE_HW, WD, WD_LONG } from "./constants.js";
+import { rankedTasks, expired } from "./priorities.js";
+import { WD, WD_LONG } from "./constants.js";
 import { isActive } from "./data.js";
 import { toMin } from "./blocks.js";
 import { byTime, clockOf, diffDays, iso, wdIdx } from "./util.js";
@@ -52,9 +53,10 @@ export function weekSummaryText(sum) {
  */
 export function nextUp(data, moduleId, now = new Date()) {
   const t = iso(now), hm = clockOf(now);
+  /** @type {Array<{kind: "homework" | "exam" | "session", date:string, time:string, item:any, retake?:boolean}>} */
   const cands = [];
-  for (const h of data.homework || []) {
-    if (h.moduleId !== moduleId || !h.due || DONE_HW.has(h.status)) continue;
+  for (const h of rankedTasks(data, t, hm)) {
+    if (h.moduleId !== moduleId) continue;
     cands.push({ kind: "homework", date: h.due, time: h.dueTime || "23:59", item: h });
   }
   for (const e of data.exams || []) {
@@ -63,7 +65,8 @@ export function nextUp(data, moduleId, now = new Date()) {
     else if (e.result === "nicht bestanden" && e.retakeDate && e.retakeDate >= t) cands.push({ kind: "exam", date: e.retakeDate, time: "", item: e, retake: true });
   }
   const order = (a, b) => (a.date + (a.time || "00:00")).localeCompare(b.date + (b.time || "00:00"));
-  let x = cands.sort(order)[0];
+  const past = (c) => c.kind === "homework" && expired(c.item, t, hm);
+  let x = cands.sort((a, b) => Number(past(a)) - Number(past(b)) || (past(a) ? -1 : 1) * order(a, b))[0];
   if (!x) {
     const s = (data.sessions || []).filter((s) => s.moduleId === moduleId && isActive(s) && s.date && (s.date > t || (s.date === t && (s.start || "23:59") > hm)))
       .sort(byTime)[0];

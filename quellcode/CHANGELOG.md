@@ -1,6 +1,10 @@
 # Änderungen
 
 ## Unveröffentlicht
+
+## 3.0.0
+- **Lerncoach** – Lernfenster und freiwillige Übungen festlegen, Themen überprüfen, den Tag abschließen und Lernpakete vor dem Hinzufügen prüfen.
+- **Heute und Woche** – Fällige Aufgaben kommen vor alten Fristen. Eindeutige Moodle-Doppelungen ohne Modul erscheinen in der Planung einmal. Die Navigation lässt den Kalender frei.
 - **Behoben: Weg zur Uni empfahl zu frühe Verbindungen:** Die MVG liefert je Abfrage höchstens 30 Abfahrten. In Haar waren das mit allen S-Bahnen und Bussen nur gut 40 Minuten, sodass der späteste passende Bus 230 fehlte und StudyOS einen früheren vorschlug (z. B. Ankunft 09:14 statt 09:34 für 10:00). Jetzt werden nur die Busse bzw. nur die S-Bahnen der eigenen Linie abgefragt, ab 40 Minuten vor der spätesten Abfahrt. Gilt auch für den Heimweg und die Pushes zum Losgehen.
 - **Weg zur Uni: Heimweg ohne Standort:** Mit dem Auto geht der Heimweg immer vom gewählten Campus aus, „Ab meinem Standort“ gibt es nur noch auf dem Hinweg.
 - **Weg zur Uni: Campus nur in den Einstellungen:** Die Campus-Auswahl steht nicht mehr auf der Karte, sondern unter „Daten & Einstellungen“ → „Weg zur Uni“.
