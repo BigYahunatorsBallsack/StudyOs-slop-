@@ -1,10 +1,14 @@
-# StudyOS 3.0 · Lernplanung
+# StudyOS 3.1 · Lernplanung
 
-Unter **Heute → Lerncoach** stehen der Tagesabschluss, Wissenscheck, das Lernprofil und der Austausch bereit. Unter **Woche** zeigt „Lernblöcke vorschlagen“ zuerst eine Vorschau. Die Blöcke werden erst beim Übernehmen gespeichert.
+Unter **Heute → Lerncoach** stehen der Tagesabschluss, Wissenscheck, das Lernprofil und der Austausch bereit. Mit Lernfenstern kannst du **Lernblöcke automatisch eintragen** im Lernprofil oder unter **Woche** aktivieren. Beim Öffnen nach dem ersten Abgleich, bei Änderungen und zum Tageswechsel plant die App heute und die nächsten sechs Tage. Die Blöcke werden wie eigene Einträge synchronisiert. Die App muss dafür geöffnet sein. Bearbeitete, laufende und erledigte Blöcke bleiben erhalten. Gelöschte Zeitplätze werden über die Löschmarkierungen des Geräteabgleichs übersprungen. Beim Ausschalten bleiben die bisherigen Einträge stehen.
+
+Der Wochenkopf trennt geplante Zeit und optionale Reserve. Videozeit ist im Plan enthalten. Pro Modul lässt sich die Wiedergabegeschwindigkeit einstellen. StudyOS schätzt die Restlaufzeit aus der Termindauer und dem gespeicherten Fortschritt. Für den Selbsttest bleiben mindestens zehn Minuten. Die Automatik bucht keine gelernten Minuten und markiert keine Vorlesung als gesehen.
+
+Unter **Woche** zeigt „Lernblöcke vorschlagen“ zuerst eine Vorschau. Die Blöcke werden erst beim Übernehmen gespeichert.
 
 ## Persönliche Zeiten
 
-Trage im Lernprofil freie Zeitfenster je Wochentag ein. Mehrere Fenster können mit Kommas getrennt werden. Ein Stern hinter einem Fenster kennzeichnet Reserve für unterbrechbare Übungen. Tage ohne Fenster bleiben frei. Ohne ein einziges Fenster gilt die frühere Planung in Lücken auf dem Campus. Die Vorschläge berücksichtigen Blöcke, feste Termine, Prüfungen und Pausen. Prüfungen ohne Uhrzeit halten den Tag frei. Mit flexiblen Lehrveranstaltungen bleibt das Stundenplanraster sichtbar, während Vorlesungen, Tutorien und Übungen keine festen Sperrzeiten darstellen. Bei wenig Energie (1 bis 3) bleibt die Reserve am Folgetag frei. Vorhandene Blöcke bleiben bestehen.
+Trage im Lernprofil freie Zeitfenster je Wochentag ein. Mehrere Fenster können mit Kommas getrennt werden. Ein Stern hinter einem Fenster kennzeichnet Reserve für unterbrechbare Übungen. Tage ohne Fenster bleiben frei. Ohne ein einziges Fenster gilt die frühere Planung in Lücken auf dem Campus. Die Vorschläge berücksichtigen Blöcke, feste Termine, Prüfungen und Pausen. Prüfungen ohne Uhrzeit halten den Tag frei. Mit flexiblen Lehrveranstaltungen lassen sich die ursprünglichen Termine einblenden, während Vorlesungen, Tutorien und Übungen keine festen Sperrzeiten darstellen. Bei wenig Energie (1 bis 3) bleibt die Reserve am Folgetag frei. Vorhandene Blöcke bleiben bestehen.
 
 Freiwillige Aufgaben werden im Modul oder Lernprofil gewählt. Unter **Mehr → Alle Hausaufgaben → Alle** stehen auch alte, freiwillige und möglicherweise doppelte Originaleinträge zur Verfügung. Die Planungsansicht fasst gleichnamige Moodle-Abgaben ohne gültiges Modul mit einem passenden Modulblatt am selben Tag zusammen, sofern die Angaben nicht widersprüchlich sind. Es werden keine Originale gelöscht oder benotet.
 

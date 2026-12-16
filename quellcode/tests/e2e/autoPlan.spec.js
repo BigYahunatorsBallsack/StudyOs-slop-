@@ -1,0 +1,20 @@
+import { test, expect } from '@playwright/test';
+import { guard, start, stored, nav } from './helpers.js';
+guard(test);
+test('Automatik füllt den Wochenkalender ohne Vorschau und bleibt nach dem Neuladen stabil', async ({page}) => {
+  await start(page, () => ({settings:{defaultsRev:2,studyWindows:Array(7).fill("09:00-10:30")}}));
+  await nav(page,"Woche").click();
+  const toggle = page.getByRole("checkbox",{name:"Lernblöcke automatisch eintragen"});
+  await toggle.check();
+  await expect.poll(async () => (await stored(page))?.blocks?.length || 0).toBeGreaterThanOrEqual(6);
+  const blocks = (await stored(page)).blocks;
+  await page.reload();
+  await expect(toggle).toBeChecked();
+  await page.getByRole("button",{name:"Nächste Woche"}).click();
+  const visible = page.getByRole("button",{name:/Lernblock Üben ohne Hilfen/});
+  if (!await visible.count()) await page.getByRole("button",{name:"Vorherige Woche"}).click();
+  await expect(visible.first()).toBeVisible();
+  await toggle.uncheck();
+  await expect.poll(async () => (await stored(page)).settings.autoBlocks).toBe(false);
+  expect((await stored(page)).blocks.map(b => b.id)).toEqual(blocks.map(b => b.id));
+});

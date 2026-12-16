@@ -6,8 +6,8 @@ import { Tabs } from "../ui/primitives.jsx";
 import { SelectToggle } from "../ui/selection.jsx";
 import { isActive } from "../lib/data.js";
 import { SessionPopover, useHoverCard } from "../ui/session.jsx";
-import { combinedHomework } from "../lib/priorities.js";
-import { suggestBlocks } from "../lib/blocks.js";
+import { combinedHomework, flexible } from "../lib/priorities.js";
+import { suggestBlocks, plannedTime } from "../lib/blocks.js";
 import { sessionCoverage } from "../lib/study.js";
 import { offDay } from "../lib/holidays.js";
 import { clampHour, clashesOf, dragTo, hourRange, movePatch, slotAt } from "../lib/gridmove.js";
@@ -43,7 +43,10 @@ function layoutDay(events) {
 }
 
 export function WeekView({ db: source, compact = false }) {
-  const db = { ...source, data: { ...source.data, homework: combinedHomework(source.data) } };
+  const [originals,setOriginals] = useState(false);
+  const showPlan = source.data.settings.flexibleClasses && !originals;
+  const db = { ...source, data: { ...source.data, homework: combinedHomework(source.data),
+    sessions: showPlan ? source.data.sessions.filter(s => !flexible(s,source.data.settings)) : source.data.sessions } };
   const { data } = db, t = iso();
   const [ws, setWs] = useState(weekStart(t));
   const [mode, setMode] = useState(() => { try { return localStorage.getItem("studyos-week-mode") || "raster"; } catch { return "raster"; } });
@@ -76,6 +79,7 @@ export function WeekView({ db: source, compact = false }) {
   /* Wochensumme: Stunden Termine (ohne ausgefallene), gelernt, fällige Abgaben */
   const wsum = weekSummary(data, days), sumParts = weekSummaryText(wsum);
 
+  const planned = isMonth ? "" : plannedTime(data.blocks,isDay ? [day] : days);
   return (
     <div className="space-y-4">
       {!compact && <PullRefresh db={db} />}
@@ -97,7 +101,9 @@ export function WeekView({ db: source, compact = false }) {
         <Tabs items={compact ? [["raster", "Raster"], ["liste", "Liste"]] : [["raster", "Raster"], ["tag", "Tag"], ["liste", "Liste"], ["monat", "Monat"]]} value={view} onChange={pickMode} label="Ansicht" />
         {!isMonth && <SelectToggle db={db} kind="session" ids={(isDay ? weekSes.filter((s) => s.date === day) : weekSes).map((s) => s.id)} />}
       </div>
-      {!compact && !isMonth && <BlockSuggestions db={db} days={isDay ? [day] : days} />}
+      {planned && <p className="week-sum font-num" aria-label="Geplante Lernzeit">{planned}</p>}
+      {!compact && data.settings.flexibleClasses && <label className="coach-check text-sm"><input type="checkbox" checked={originals} onChange={e => setOriginals(e.target.checked)} /> Flexible Uni-Termine einblenden</label>}
+      {!compact && !isMonth && <BlockSuggestions db={source} days={isDay ? [day] : days} />}
       {isMonth ? <><SemesterBar data={data} onPick={openWeek} /><MonthGrid db={db} month={month} onPick={openWeek} /></>
         : isDay ? <DaySwipe onShift={(n) => goDay(addDays(day, n))}><WeekGrid db={db} days={[day]} weekSes={weekSes.filter((s) => s.date === day)} single /></DaySwipe>
         : view === "raster" ? <WeekGrid db={db} days={days} weekSes={weekSes} wsum={wsum} /> : <WeekList db={db} days={days} weekSes={weekSes} wsum={wsum} />}
@@ -313,6 +319,7 @@ function WeekGrid({ db, days, weekSes, single = false, wsum = null }) {
   const y = (min) => ((min - startH * 60) / 60) * hp;
   const hours = Array.from({ length: endH - startH + 1 }, (_, i) => startH + i);
   const hwByDay = (d) => data.homework.filter((h) => h.due === d && !h.dueTime);
+  const blockName = ev => ev.videoKey ? "Video" : ev.reserve ? "Reserve" : ev.homeworkId ? "Abgabe" : shortName(ev.title);
   const evName = (ev) => { const m = db.mod(ev.moduleId); return ev.isBlock ? ev.title : ev.isExam ? `Prüfung ${shortName(m?.name) || ""}`.trim() : `${shortName(m?.name) || "Termin"} ${ev.type || ""}`.trim(); };
   const anyAllDay = shown.some((d) => hwByDay(d).length || uniDatesOn(d, data.settings).length || data.exams.some((e) => e.date === d && !e.time));
   const nowMin = toMin(nowHM());
@@ -378,11 +385,11 @@ function WeekGrid({ db, days, weekSes, single = false, wsum = null }) {
                 /* Der Name beginnt mit dem sichtbaren Text (für Sprachsteuerung), danach die Einzelheiten */
                 const shown = (a, b, when) => (tall && b ? `${a} ${b}${single && when ? " " + when : ""}: ` : `${a}: `);
                 if (ev.isBlock) return (
-                  <button key={ev.id} className={`ev ev-block ev-move ${ev.done ? "ev-done" : ""} ${cx ? "ev-clash" : ""} ${drag?.id === ev.id ? "ev-dragging" : ""} ${picked("block", ev.id) ? "ev-selected" : ""}`} aria-label={`${shown(shortName(ev.title), m ? shortName(m.name) : "Lernen", `${ev.start}–${ev.end}`)}Lernblock ${ev.title}${m ? ", " + m.name : ""}, ${ev.start} bis ${ev.end}${ev.done ? ", erledigt" : ""}${cx ? ", " + cx : ""}`} title={cx || undefined}
+                  <button key={ev.id} className={`ev ev-block ev-move ${ev.done ? "ev-done" : ""} ${cx ? "ev-clash" : ""} ${drag?.id === ev.id ? "ev-dragging" : ""} ${picked("block", ev.id) ? "ev-selected" : ""}`} aria-label={`${shown(blockName(ev), m ? shortName(m.name) : "Lernen", `${ev.start}–${ev.end}`)}Lernblock ${ev.title}${m ? ", " + m.name : ""}, ${ev.start} bis ${ev.end}${ev.done ? ", erledigt" : ""}${cx ? ", " + cx : ""}`} title={cx || undefined}
                     {...(selKind === "block" ? { "aria-pressed": picked("block", ev.id), onClick: () => db.select("block", ev.id) }
                       : withDrag({ ...pressProps("block", ev.id), onClick: () => db.openForm("block", ev) }, (e) => startDrag(e, ev)))}
                     style={{ "--mod": m?.color || "var(--accent)", ...box }}>
-                    <b>{shortName(ev.title)}</b>
+                    <b>{blockName(ev)}</b>
                     {tall && " "}{tall && <span>{m ? shortName(m.name) : "Lernen"}</span>}
                     {single && tall && " "}{single && tall && <span className="ev-when">{ev.start}–{ev.end}</span>}
                     <span className="ev-resize" aria-hidden="true" />
@@ -471,15 +478,20 @@ function BlockSuggestions({ db, days }) {
   const [open, setOpen] = useState(false);
   const list = open ? suggestBlocks(db.data, days) : [];
   const add = (items) => {
-    const fresh = items.map((x) => ({ id: uid(), moduleId: x.moduleId, title: x.title, kind: x.kind, date: x.date, start: x.start, end: x.end, done: false, created: iso() }));
+    const fresh = items.map((x) => ({ ...x, id: uid(), done: false, created: iso() }));
     db.withUndo(`${fresh.length} ${fresh.length === 1 ? "Lernblock" : "Lernblöcke"} eingeplant.`, (d) => ({ ...d, blocks: [...(d.blocks || []), ...fresh] }));
   };
   return (
     <div>
       <div className="flex flex-wrap gap-2">
+        {db.data.settings.studyWindows?.some(Boolean) && <label className="coach-check text-sm">
+          <input type="checkbox" checked={!!db.data.settings.autoBlocks} onChange={e => { setOpen(false); db.patchSettings({autoBlocks:e.target.checked}); }} />
+          Lernblöcke automatisch eintragen
+        </label>}
         <button className="link-btn" onClick={() => setOpen(!open)} aria-expanded={open}>{open ? "Vorschläge ausblenden" : "Lernblöcke vorschlagen"}</button>
         <button className="link-btn" onClick={() => db.openForm("block", { date: days.find((d) => d >= iso()) || days[0] }, true)}>+ Lernblock</button>
       </div>
+      {db.data.settings.autoBlocks && <p className="page-sub">Automatisch bis {fmtShort(addDays(iso(),6))} · Verschobene und bearbeitete Blöcke bleiben fest. Pausieren behält die Einträge.</p>}
       {open && (
         <div className="surface mt-2">
           {list.length ? (
