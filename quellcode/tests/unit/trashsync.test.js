@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { syncOnce, fingerprint } from "../../src/lib/cloudsync.js";
 import { createFakeCloud } from "../../src/cloud/fake.js";
 import { deriveSyncKey, newSalt } from "../../src/lib/crypto.js";
@@ -34,6 +34,12 @@ const mod = (id, name) => (d) => ({ ...d, modules: [...d.modules, { id, name, co
 const note = (id, title) => (d) => ({ ...d, notes: [...d.notes, { id, moduleId: "m1", sessionId: "", title, text: "x" }] });
 
 describe("Papierkorb geräteübergreifend", () => {
+  // Der Papierkorb läuft nach 30 Tagen ab. Auch addTrash muss die Uhr der Testgeräte sehen.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-10-18T10:00:00Z"));
+  });
+  afterEach(() => vi.useRealTimers());
   it("vereint nach id, ohne Grabsteine und Abgelaufenes", () => {
     const e = (id, at) => ({ id, at, label: id, coll: "notes", count: 1, removed: {}, changed: {} });
     const now = new Date("2026-10-20T12:00:00Z");
