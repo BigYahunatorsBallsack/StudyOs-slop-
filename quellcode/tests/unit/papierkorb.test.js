@@ -15,6 +15,8 @@ const base = () => ({ ...emptyData(),
 
 describe("Papierkorb", () => {
   it("merkt sich Gelöschtes samt gelöster Verknüpfungen und holt es zurück", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-10-21T00:00:00Z"));
     const before = base();
     const after = { ...before, modules: [], homework: [], logs: before.logs.map((l) => ({ ...l, moduleId: "" })) };
     const entry = trashEntry(before, after, { at: "2026-10-20T10:00:00.000Z" });

@@ -39,6 +39,7 @@ export function WhatsNewList() {
   if (!WHATS_NEW.length) return <p className="text-sm text-slate-400">Keine Neuigkeiten in dieser Version.</p>;
   return (
     <div className="space-y-4">
+      {WHATS_NEW[0].version && <h2 className="section-title">Zuletzt dazugekommen</h2>}
       {WHATS_NEW.map((s, i) => (
         <Card key={s.version || "neu"} title={s.version ? `Version ${s.version}` : i === 0 ? "Zuletzt dazugekommen" : "Neu"}>
           <ul className="whatsnew-list text-sm">{s.items.map((t, j) => <li key={j}>{t}</li>)}</ul>

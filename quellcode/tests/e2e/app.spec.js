@@ -162,7 +162,8 @@ test('Karten-CSV: Import mit Kopfzeile und Export', async ({ page }) => {
   writeFileSync(file, 'Vorderseite;Rückseite;Tags\n"Was ist ein Graph?";"G = (V, E)";graphen\nOhne Antwort;\n');
   await page.locator('input[type=file][accept^=".csv"]').setInputFiles(file);
   await expect(page.getByText(/1 Karten importiert, 1 Zeilen übersprungen/)).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Rückgängig' })).toBeVisible();
+  const imported = page.locator('.toast').filter({ hasText: '1 Karten importiert.' });
+  await expect(imported.getByRole('button', { name: 'Rückgängig' })).toBeVisible();
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /CSV exportieren/ }).click()]);
   expect(readFileSync(await download.path(), 'utf8')).toContain('"Was ist ein Graph?";"G = (V, E)";"graphen"');
 });
@@ -239,7 +240,7 @@ test('Schnelleingabe legt eine Hausaufgabe an, mit Rückgängig', async ({ page 
   await page.getByRole('button', { name: 'Hausaufgabe anlegen' }).click();
   await expect(page.getByText('Hausaufgabe angelegt.')).toBeVisible();
   await expect.poll(async () => (await stored(page))?.homework.some((h) => h.title === 'Blatt 9')).toBe(true);
-  await page.getByRole('button', { name: 'Rückgängig' }).first().click();
+  await page.locator('.toast').filter({ hasText: 'Hausaufgabe angelegt.' }).getByRole('button', { name: 'Rückgängig' }).click();
   await expect.poll(async () => (await stored(page))?.homework.some((h) => h.title === 'Blatt 9')).toBe(false);
   // Ohne Modul geht es ins Formular weiter
   await page.keyboard.press('e');
@@ -562,7 +563,8 @@ const seed = (page, extraFn) => page.evaluate(async (src) => {
 }, extraFn.toString());
 
 test('Blatt-Serie anlegen, Bonus-Prognose und Workload im Modul', async ({ page }) => {
-  await onWeekday(page);
+  // Vier reguläre Vorlesungswochen ohne automatisch ausgelassene Feiertage.
+  await page.clock.setSystemTime(new Date('2026-11-09T10:00:00'));
   await page.goto('./');
   await page.evaluate(async () => {
     const day = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toLocaleDateString('sv-SE'); };

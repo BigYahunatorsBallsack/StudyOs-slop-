@@ -5,6 +5,7 @@ import { byTime, diffDays, fmtMin, fmtShort, isHeld, iso, isoWeek, nowHM, sum, w
 import { Bar, Card, Icon } from "../ui/primitives.jsx";
 import { SwipeUnder, useSwipe } from "../ui/swipe.jsx";
 import { btnGhost, btnPrimary } from "../ui/styles.js";
+import { planData, flexible } from "../lib/priorities.js";
 import { nextUp } from "../lib/next.js";
 import { SessionTri } from "../ui/session.jsx";
 import { doneToday, dueLabel, isLate, todoItems } from "../lib/todo.js";
@@ -38,7 +39,8 @@ import { focusItem } from "../ui/actions.jsx";
 
 /* ---------------- Heute ---------------- */
 export function Today({ db, onQuick, notice, whatNowOpen = false, setWhatNowOpen = () => {} }) {
-  const data = withoutArchived(db.data), t = iso();
+  const active = planData(withoutArchived(db.data)), t = iso();
+  const data = active.settings.flexibleClasses ? { ...active, sessions: active.sessions.filter((s) => !flexible(s, active.settings) || (s.date < t && /vorlesung/i.test(s.type))) } : active;
   /* Wird „Zu erledigen“ gerade leer, gibt es den Abschuss (nicht beim Öffnen der Seite) */
   const todo = data.modules.length ? todoItems(data, t) : [];
   const openCount = todo.length;
@@ -97,7 +99,7 @@ export function Today({ db, onQuick, notice, whatNowOpen = false, setWhatNowOpen
   const off = offDay(t, data.settings);
   const changes = feedChanges(data.sessions, t);
   const sw = semesterSwitch(db.data, t);
-  const done = doneToday(data, t);
+  const done = doneToday(withoutArchived(db.data), t);
   /* Die nächste Prüfung steht groß da, sobald sie weniger als vier Wochen entfernt ist; die übrigen als Kärtchen */
   const bigExam = exams[0] && examCountdown(exams[0].date, t) ? exams[0] : null;
   const longDate = new Date(t + "T00:00:00").toLocaleDateString("de-DE", { day: "numeric", month: "long" });
@@ -162,7 +164,7 @@ export function Today({ db, onQuick, notice, whatNowOpen = false, setWhatNowOpen
     todo: (
       <Group id="todo" title="Zu erledigen" count={todo.length}>
         <DueCrowding homework={data.homework} className="mb-2" />
-        {todo.length ? <TodoList db={db} items={todo} /> : <AllDone key={cleared} shot={cleared > 0} />}
+        {todo.length ? <TodoList db={db} items={todo.slice().sort((a, b) => priority(a, t) - priority(b, t))} /> : <AllDone key={cleared} shot={cleared > 0} />}
       </Group>
     ),
     erledigt: (done.items.length > 0 || done.minutes > 0) && (
@@ -184,8 +186,8 @@ export function Today({ db, onQuick, notice, whatNowOpen = false, setWhatNowOpen
       </Group>
     ),
     fristen: <UniDatesGroup settings={data.settings} today={t} />,
-    commute: commuteOf(db.data.settings) && db.cloud?.available && <Group id="commute" title="Weg zur Uni" className="group-card"><CommuteCard db={db} sessions={data.sessions} /></Group>,
-    mensa: mensaOf(db.data.settings) && <Group id="mensa" title="Mensa" className="group-card"><MensaCard canteen={mensaOf(db.data.settings)} /></Group>,
+    commute: (!data.settings.flexibleClasses || data.settings.todayOrder?.includes("commute")) && commuteOf(db.data.settings) && db.cloud?.available && <Group id="commute" title="Weg zur Uni" className="group-card"><CommuteCard db={db} sessions={data.sessions} /></Group>,
+    mensa: (!data.settings.flexibleClasses || data.settings.todayOrder?.includes("mensa")) && mensaOf(db.data.settings) && <Group id="mensa" title="Mensa" className="group-card"><MensaCard canteen={mensaOf(db.data.settings)} /></Group>,
   };
 
   return (
@@ -194,6 +196,11 @@ export function Today({ db, onQuick, notice, whatNowOpen = false, setWhatNowOpen
       <div className="mb-4">
         <h2 className="page-title">{WD_LONG[wdIdx(t)]}</h2>
         <p className="page-sub">{longDate}, Woche {isoWeek(t)}{off ? `, ${off.label}` : ""}</p>
+        <div className="flex flex-wrap gap-3 mt-2">
+          <button className="link-btn" onClick={() => db.goLearn("coach")}>Lerncoach</button>
+          <button className="link-btn" onClick={() => db.goMore("hausaufgaben")}>Abgaben</button>
+          <button className="link-btn" onClick={() => db.goLearn("pruefungen")}>Prüfungsplan</button>
+        </div>
       </div>
 
       {notice && <div className="mb-3">{notice}</div>}
@@ -286,6 +293,12 @@ function TimelineBlock({ b, db }) {
 
 /* Eine Checkliste für alles Offene; ein Kreis pro Eintrag erledigt ihn. Nach rechts wischen hakt ab,
    nach links verschiebt (Abgaben), lange drücken öffnet das Schnellmenü. */
+function priority(x, day) {
+  if (x.kind === "homework" && x.due < day) return 1000 - x.score;
+  if (x.kind === "review") return 20 + Math.max(-7, x.score);
+  return x.score;
+}
+
 function TodoList({ db, items }) {
   const [all, setAll] = useState(false);
   const shown = all ? items : items.slice(0, 6);
@@ -430,6 +443,14 @@ function NextUp({ db, n, openReviews, cardsDue }) {
       <button className="btn" onClick={() => openSessionNote(db, x)}>Notiz</button>
       <button className="btn" onClick={() => db.openForm("session", x)}>Details</button>
     </>);
+  } else if (n.type === "block") {
+    title = x.title;
+    meta = m?.name || "Lernblock";
+    actions = <>
+      <button className="btn btn-solid" onClick={() => db.focus({ moduleId: x.moduleId || "", blockId: x.id, kind: x.kind })}>Timer starten</button>
+      <button className="btn" onClick={() => db.patch("blocks", x.id, blockDone(true))}>Erledigt</button>
+      <button className="btn" onClick={() => db.openForm("block", x)}>Details</button>
+    </>;
   } else if (n.type === "exam") {
     title = m?.name || "Prüfung";
     meta = [x.room, x.notes].filter(Boolean).join(", ") || "Viel Erfolg!";

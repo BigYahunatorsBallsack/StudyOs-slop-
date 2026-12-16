@@ -1,0 +1,40 @@
+import { test, expect } from '@playwright/test';
+import { guard, start, stored } from './helpers.js';
+guard(test);
+test('Lerncoach prüft, ergänzt und speichert ohne die Sitzung zu ersetzen', async ({page}) => {
+  await start(page);
+  await page.getByRole('button',{name:'Lerncoach',exact:true}).click();
+  await page.getByRole('tab',{name:'Lernprofil'}).click();
+  await page.getByLabel('Montag',{exact:true}).fill('09:00-12:00');
+  await page.getByRole('button',{name:'Lernprofil speichern'}).click();
+  await expect.poll(async () => (await stored(page))?.settings?.studyWindows?.[0]).toBe('09:00-12:00');
+  await page.getByRole('tab',{name:'Austausch'}).click();
+  await page.getByLabel('Lernpaket als JSON').fill(JSON.stringify({studyos:1,topics:[{module:'Diskrete Strukturen',title:'Relationen'}]}));
+  await page.getByRole('button',{name:'Paket prüfen'}).click();
+  await expect(page.getByText('1 neu · 0 bereits vorhanden')).toBeVisible();
+  expect((await stored(page)).topics).toHaveLength(0);
+  await page.getByRole('button',{name:'Geprüfte Einträge hinzufügen'}).click();
+  await expect.poll(async () => (await stored(page)).topics.length).toBe(1);
+  await page.getByRole('tab',{name:'Wissenscheck'}).click();
+  await page.getByRole('button',{name:'Selbst gelöst',exact:true}).click();
+  await page.getByRole('button',{name:'Versuch speichern'}).click();
+  await expect.poll(async () => (await stored(page)).topics[0]?.practice?.level).toBe(3);
+  await page.getByRole('tab',{name:'Tagesabschluss'}).click();
+  await page.getByRole('button',{name:'Abschluss speichern',exact:true}).click();
+  await expect.poll(async () => (await stored(page)).notes.length).toBe(1);
+  await page.reload();
+  await expect(page.getByRole('button',{name:'Abschluss aktualisieren'})).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test('Ein Profil-Link öffnet eine Vorschau und schreibt erst nach Bestätigung', async ({page}) => {
+  await start(page);
+  const pkg = {studyos:1,profile:{flex:true,windows:["09:00-12:00","","","","","",""],practice:["Diskrete Strukturen"]}};
+  await page.goto('./#lernpaket=' + encodeURIComponent(JSON.stringify(pkg)));
+  await page.getByRole('button',{name:'Paket prüfen'}).click();
+  await expect(page.getByText('3 neu · 0 bereits vorhanden')).toBeVisible();
+  expect((await stored(page)).settings.flexibleClasses).toBeFalsy();
+  await page.getByRole('button',{name:'Geprüfte Einträge hinzufügen'}).click();
+  await expect.poll(async () => (await stored(page)).settings.flexibleClasses).toBe(true);
+  await expect.poll(async () => (await stored(page)).modules[0].practiceOnly).toBe(true);
+});

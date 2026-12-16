@@ -29,6 +29,12 @@ export function duplicateEntry(kind, item, today, newId = uid) {
   } else if (kind === "note") {
     Object.assign(x, { sessionId: "", title: `${item.title || "Notiz"} (Kopie)`, updated: today });
     delete x.pinned;
+    delete x.checkIn;
+  }
+  if (kind === "topic" && x.practice) {
+    delete x.practice;
+    x.state = "nicht begonnen";
+    x.rating = 0;
   }
   return x;
 }

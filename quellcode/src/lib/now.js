@@ -1,4 +1,5 @@
 /* „Was jetzt?“: die sinnvollste Aufgabe für die Zeit, die gerade frei ist */
+import { planData } from "./priorities.js";
 import { DONE_HW, TOPIC_STATES } from "./constants.js";
 import { addDays, diffDays, isHeld, iso } from "./util.js";
 import { withoutArchived } from "./study.js";
@@ -8,16 +9,16 @@ import { withoutArchived } from "./study.js";
  * @returns [{ id, title, why, minutes, kind, moduleId, action: "timer" | "cards", score }] bestes zuerst
  */
 export function whatNow(all, minutes, now = new Date()) {
-  const data = withoutArchived(all);
+  const data = planData(withoutArchived(all));
   const t = iso(now), out = [];
   const mod = (id) => data.modules.find((m) => m.id === id);
   const fit = (want) => Math.max(10, Math.min(minutes, want));
 
   /* Abgaben: je näher, desto dringender; braucht mindestens 25 Minuten */
-  data.homework.filter((h) => !DONE_HW.has(h.status) && h.due && h.due >= addDays(t, -2)).forEach((h) => {
+  data.homework.filter((h) => !h.missed && !DONE_HW.has(h.status) && h.due && h.due >= addDays(t, -2)).forEach((h) => {
     const days = diffDays(t, h.due);
     if (days > 10) return;
-    const score = (days <= 0 ? 100 : days === 1 ? 90 : days <= 3 ? 70 : 40 - days) - (minutes < 25 ? 50 : 0);
+    const score = (days < 0 ? 25 : days === 0 ? 100 : days === 1 ? 90 : days <= 3 ? 70 : 40 - days) - (minutes < 25 ? 50 : 0);
     out.push({ id: "hw-" + h.id, title: h.title, why: days < 0 ? "überfällig" : days === 0 ? "heute fällig" : days === 1 ? "morgen fällig" : `in ${days} Tagen fällig`, minutes: fit(50), kind: "Übung/Hausaufgabe", moduleId: h.moduleId, action: "timer", score });
   });
   /* Nachbereitung: frisch Gehörtes zuerst */

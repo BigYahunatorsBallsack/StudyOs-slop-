@@ -28,6 +28,7 @@ import { SyncDot } from "./ui/syncdot.jsx";
 import { ItemMenu, PostponeSheet } from "./ui/actions.jsx";
 import { SelectBar, countLabel } from "./ui/selection.jsx";
 import { postponeHomework } from "./lib/postpone.js";
+import { planData } from "./lib/priorities.js";
 import { openTodayCount } from "./lib/todo.js";
 import { cardFromSelection, syncNoteCards } from "./lib/cards.js";
 import { pdfText, sheetFromShare } from "./lib/sheet.js";
@@ -107,6 +108,22 @@ export default function App() {
   };
   const [moduleId, setModuleId] = useState(view0.tab === "module" ? view0.moduleId || null : null);
   const [learnTab, setLearnTab] = useState(view0.learn || "timer");
+  const [coachText, setCoachText] = useState("");
+  useEffect(() => {
+    const readPackage = () => {
+      const hash = window.location.hash;
+      if (!hash.startsWith("#lernpaket=") || hash.length > 20000) return;
+      let raw;
+      try { raw = decodeURIComponent(hash.slice("#lernpaket=".length)); } catch { return; }
+      window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+      setCoachText(raw);
+      setLearnTab("coach");
+      setTab("lernen");
+    };
+    readPackage();
+    window.addEventListener("hashchange", readPackage);
+    return () => window.removeEventListener("hashchange", readPackage);
+  }, []);
   const [moreTab, setMoreTab] = useState(view0.more || "rueckblick");
   useEffect(() => saveView({ tab, moduleId, learn: learnTab, more: moreTab }), [tab, moduleId, learnTab, moreTab]);
   const [cardFilter, setCardFilter] = useState("");
@@ -477,7 +494,7 @@ export default function App() {
   /* Zahl am App-Symbol (installierte App): was heute noch offen ist */
   useEffect(() => {
     if (!ready || typeof navigator === "undefined" || !("setAppBadge" in navigator)) return;
-    const n = data.settings.appBadge === false ? 0 : openTodayCount(withoutArchived(data));
+    const n = data.settings.appBadge === false ? 0 : openTodayCount(planData(withoutArchived(data)));
     try { Promise.resolve(n ? navigator.setAppBadge(n) : navigator.clearAppBadge?.()).catch(() => {}); } catch { /* ohne Berechtigung egal */ }
   }, [ready, data]);
 
@@ -523,7 +540,7 @@ export default function App() {
   }, [ready]);
 
   const db = {
-    data, getData: () => dataRef.current, mod: (id) => modMap[id], openForm, patch, change, toast, env: ENV, saveState, updateReady,
+    data, coachText, clearPackage: () => setCoachText(""), getData: () => dataRef.current, mod: (id) => modMap[id], openForm, patch, change, toast, env: ENV, saveState, updateReady,
     toggleSession: (id, key) => (key === "attended" ? change((d) => toggleAttended(d, id))
       : patch("sessions", id, (s) => (key === "reviewed" ? { reviewed: !s.reviewed, reviewedAt: !s.reviewed ? iso() : null } : { [key]: !s[key] }))),
     toggleSubtask: (id, sid) => {
