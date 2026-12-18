@@ -1770,7 +1770,7 @@ test('Mehrfachauswahl im Wochenraster: besucht, verschieben, Modul ändern', asy
   const today = await page.evaluate(() => new Date().toLocaleDateString('sv-SE'));
   const week = await page.evaluate(() => { const d = new Date(); d.setDate(d.getDate() + 7); return d.toLocaleDateString('sv-SE'); });
   await expect.poll(async () => (await stored(page)).sessions.map((s) => s.date)).toEqual([week, week]);
-  await page.getByRole('button', { name: 'Rückgängig' }).last().click();
+  await page.locator('.toast').filter({ hasText: '2 Termine verschoben (1 Woche später).' }).getByRole('button', { name: 'Rückgängig' }).click();
   await expect.poll(async () => (await stored(page)).sessions.map((s) => s.date)).toEqual([today, today]);
 
   /* Modul ändern: Termine und ihre Lernzeit gehören dann zu Analysis */
