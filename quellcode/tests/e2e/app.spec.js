@@ -1737,6 +1737,8 @@ test('Duplizieren im Schnellmenü und Notiz-Vorlage am Termin', async ({ page })
 });
 
 test('Mehrfachauswahl im Wochenraster: besucht, verschieben, Modul ändern', async ({ page }) => {
+  // Zwei reguläre Vorlesungstage, damit die Feiertagsautomatik keinen eigenen Änderungsschritt auslöst.
+  await page.clock.setFixedTime(new Date('2026-10-20T19:30:00+02:00'));
   await page.goto('./');
   await seed(page, (day) => ({
     modules: [{ id: 'ds', name: 'Diskrete Strukturen', ects: 8, semester: 1, status: 'belegt', color: '#34d399' }, { id: 'an', name: 'Analysis', ects: 8, semester: 1, status: 'belegt', color: '#f472b6' }],
