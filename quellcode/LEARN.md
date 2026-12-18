@@ -10,7 +10,7 @@ Unter **Woche** zeigt „Lernblöcke vorschlagen“ zuerst eine Vorschau. Die Bl
 
 Öffne **Lernen → Lernhefte** oder tippe in einem gespeicherten Lernblock vor dem Bearbeiten auf **Lernhefte öffnen**. Bei einer Wiederholung führt der Block zum zugehörigen Heft. Bei mehreren passenden Heften stehen die Vorschläge für das Modul oben.
 
-Eine Stunde umfasst 5 Minuten Vorwissen, 15 Minuten Theorie, 10 Minuten Beispiel, 20 Minuten Aufgaben, 5 Minuten Lösungen und 5 Minuten Selbsttest. Du kannst zwischen den Abschnitten springen. Formuliere den eigenen Ansatz auf Papier oder in der IDE und öffne bei Bedarf einen einzelnen Hinweis. Vergleiche danach die Musterlösung und schließe sie vor dem Selbsttest wieder.
+Pro Heft sind zwei Stunden vorgesehen. Beginne mit 5 Minuten Einstieg, vier Theorieteilen mit Verständnisfragen (40 Minuten) und einem Beispiel (15 Minuten). Nutze die zweite Stunde für Aufgaben (30 Minuten), Lösungsvergleich (20 Minuten) und Selbsttest (10 Minuten). Im Heft zum Steuerwerk kannst du im zweiten Theorieteil den Automaten selbst takten. Du kannst zwischen den Abschnitten springen. Formuliere den eigenen Ansatz auf Papier oder in der IDE und öffne bei Bedarf einen einzelnen Hinweis. Vergleiche danach die Musterlösung und schließe sie vor dem Selbsttest wieder.
 
 Für einen Direktlink hängst du den jeweiligen Zusatz an die App-Adresse an.
 

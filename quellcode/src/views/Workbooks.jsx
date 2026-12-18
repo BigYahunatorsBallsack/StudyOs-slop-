@@ -5,8 +5,8 @@ import { fmtShort, iso } from "../lib/util.js";
 import { subjectOf, topicFor, recordAttempt, fromBlock } from "../lib/workbooks.js";
 import { books } from "./workbooks.js";
 
-const phases = ["Vorwissen", "Theorie", "Beispiel", "Aufgaben", "Lösungen", "Selbsttest"];
-const minutes = [5, 15, 10, 20, 5, 5];
+const phases = ["Einstieg", "Theorie", "Beispiel", "Aufgaben", "Lösungen", "Selbsttest"];
+const minutes = [5, 40, 15, 30, 20, 10];
 
 export function Workbooks({ db }) {
   const request = db.workbook;
@@ -22,21 +22,21 @@ export function Workbooks({ db }) {
   }, [request]);
   const choose = (b, index = 0) => db.setWorkbook({ id: b.id, moduleId: block?.moduleId || request?.moduleId, step: index });
   return <div ref={target} className="workbooks space-y-4">
-    {!book ? <Card title="Lernhefte · 60 Minuten">
-      <p>Lege Papier oder deine IDE bereit. Bearbeite die Aufgaben zuerst selbst. Hinweise und Lösungen öffnest du einzeln.</p>
+    {!book ? <Card title="Lernhefte · je 2 × 60 Minuten">
+      <p>Beginne mit Einstieg, Theorie und Beispiel. Nutze die zweite Stunde zum Üben, Vergleichen und Testen. Du kannst direkt zu jedem Abschnitt springen.</p>
       {subject && <p className="wb-label">Passend zum Lernblock · {subject}</p>}
       {[...books.filter(b => b.subject === subject), ...books.filter(b => b.subject !== subject)].map(b => {
         const results = modules.filter(m => subjectOf(m) === b.subject).map(m => topicFor(data,b,m.id)?.practice).filter(Boolean);
         const due = results.map(p => p.due).filter(Boolean).sort()[0];
         return <button key={b.id} className="wb-entry" onClick={() => choose(b)}>
-          <span className="wb-label">{b.subject} · {due ? (due <= iso() ? "Wiederholung fällig" : "Wiederholen am " + fmtShort(due)) : "3 Aufgaben"}</span>
+          <span className="wb-label">{b.subject} · {due ? (due <= iso() ? "Wiederholung fällig" : "Wiederholen am " + fmtShort(due)) : "4 Lektionen · 3 Aufgaben"}</span>
           <strong>{b.title}</strong><span>{b.goal}</span>
         </button>;
       })}
     </Card> : <>
       <Card>
         <button className="link-btn" onClick={() => db.setWorkbook({})}>‹ Alle Lernhefte</button>
-        <p className="wb-label">{book.subject} · 60 min</p>
+        <p className="wb-label">{book.subject} · 2 × 60 min</p>
         <h2 className="section-title">{book.title}</h2>
         <p>{book.goal}</p>
         <div className="wb-steps">
@@ -47,7 +47,7 @@ export function Workbooks({ db }) {
         <Phase book={book} step={step} db={db} modules={modules.filter(m => subjectOf(m) === book.subject)} preferred={block?.moduleId || request?.moduleId} />
         <div className="wb-nav">
           {step > 0 && <button className="btn btn-ghost" onClick={() => choose(book, step-1)}>Zurück</button>}
-          {step < 5 && <button className="btn btn-solid" onClick={() => choose(book, step+1)}>Weiter · {phases[step+1]}</button>}
+          {step < 5 && <button className="btn btn-solid" onClick={() => choose(book, step+1)}>{step === 1 ? "Zum Beispiel" : "Weiter · " + phases[step+1]}</button>}
         </div>
       </Card>
     </>}
@@ -55,15 +55,19 @@ export function Workbooks({ db }) {
 }
 
 function Phase({ book: b, step, db, modules, preferred }) {
-  if (step === 0) return <><p>{b.warm}</p><details><summary>Antwort prüfen</summary><p>{b.recall}</p></details></>;
-  if (step === 1) return b.theory.map(([title,text]) => <section key={title}><h3>{title}</h3><p>{text}</p></section>);
+  if (step === 0) return <>
+    <h3>{b.opening[0]}</h3>
+    {b.opening.slice(1).map(p => <p key={p}>{p}</p>)}
+    <p className="wb-label">Dein Weg durch die Theorie</p>
+    {b.lessons.map((l,i) => <p key={l.title}>{i+1} · {l.title}</p>)}
+  </>;
+  if (step === 1) return <Theory book={b} />;
   if (step === 2) return <>
-    <p>{b.example}</p>
+    <h3>Vor dem Beispiel</h3><p>{b.warm}</p><details><summary>Antwort prüfen</summary><p>{b.recall}</p></details>
+    <h3>Durchgerechnetes Beispiel</h3><p>{b.example}</p>
     {b.code && <pre><code>{b.code}</code></pre>}
-    <div className="wb-table"><table aria-label={b.title}>
-      <thead><tr>{b.table[0].map(cell => <th key={cell} scope="col">{cell}</th>)}</tr></thead>
-      <tbody>{b.table.slice(1).map(row => <tr key={row[0]}>{row.map((cell,i) => <td key={i}>{cell}</td>)}</tr>)}</tbody>
-    </table></div>
+    <ReadingTable rows={b.table} title={b.title} />
+
     {b.steps.map((text,i) => <p key={i}><strong>{i+1}. </strong>{text}</p>)}
   </>;
   if (step === 3 || step === 4) return b.tasks.map(([title,task,hint,answer,code],i) =>
@@ -108,4 +112,63 @@ function SelfCheck({ db, book, modules, preferred }) {
         <p>{db.data.settings.autoBlocks ? "StudyOS plant fällige Themen nach dringenden Abgaben in freie Lernfenster ein." : "Der Lerncoach zeigt fällige Themen. Für automatische Kalenderblöcke aktiviere die Automatik im Lernprofil."}</p>
       </>}
   </>;
+}
+
+function ReadingTable({ rows, title }) {
+  return <div className="wb-table"><table aria-label={title}>
+    <thead><tr>{rows[0].map(cell => <th key={cell} scope="col">{cell}</th>)}</tr></thead>
+    <tbody>{rows.slice(1).map((row,j) => <tr key={j}>{row.map((cell,i) => <td key={i}>{cell}</td>)}</tr>)}</tbody>
+  </table></div>;
+}
+
+function Theory({ book }) {
+  const [index, setIndex] = useState(0);
+  const target = useRef(null);
+  const l = book.lessons[index];
+  function jump(i) {
+    setIndex(i);
+    target.current?.scrollIntoView({block:"start"});
+  }
+  return <div ref={target} style={{scrollMarginTop:"6rem"}}>
+    <div className="wb-choices">
+      {book.lessons.map((item,i) => <button key={item.title} aria-pressed={i===index} onClick={() => jump(i)}>Teil {i+1}</button>)}
+    </div>
+    <section key={l.title}>
+      <h3>{l.title}</h3>
+      {l.body.map((p,i) => <React.Fragment key={p}>
+        <p>{p}</p>
+        {i === 0 && <ReadingTable rows={l.grid} title={l.title} />}
+      </React.Fragment>)}
+      {book.id === "moore" && index === 1 && <Machine />}
+      <p className="wb-label">Kurz selbst probieren</p><p>{l.question}</p>
+      <details><summary>Gedankengang vergleichen</summary><p>{l.answer}</p></details>
+    </section>
+    <div className="wb-nav">
+      {index > 0 && <button className="btn btn-ghost" onClick={() => jump(index-1)}>Voriger Teil</button>}
+      {index+1 < book.lessons.length && <button className="btn btn-solid" onClick={() => jump(index+1)}>Weiter mit Teil {index+2}</button>}
+    </div>
+    <details><summary>Kurzfassung zum Wiederholen</summary>
+      {book.theory.map(([title,text]) => <section key={title}><h3>{title}</h3><p>{text}</p></section>)}
+    </details>
+  </div>;
+}
+
+function Machine() {
+  const [bits, setBits] = useState("");
+  let state = "A";
+  const trace = [...bits].map((bit,i) => {
+    const old = state;
+    state = bit === "0" ? "B" : old === "B" ? "C" : "A";
+    return [String(i+1),old,bit,state,state === "C" ? "1" : "0"];
+  });
+  return <section>
+    <h3>Teste deinen 01-Erkenner</h3>
+    <p>Starte in A. Sage vor jedem Klick den nächsten Zustand voraus. Pro Klick vergeht ein Takt. Nach 16 Takten kannst du mit Reset neu starten.</p>
+    <div className="wb-choices">
+      {["0","1"].map(bit => <button key={bit} disabled={bits.length >= 16} onClick={() => setBits(prev => prev+bit)}>Bit {bit}</button>)}
+      <button onClick={() => setBits("")}>Reset</button>
+    </div>
+    <p role="status">Zustand {state} · Ausgabe {state === "C" ? 1 : 0} · Takt {bits.length}</p>
+    {bits && <ReadingTable title="Taktverlauf" rows={[[ "Takt","Vorher","Bit","Danach","Ausgabe" ], ...trace]} />}
+  </section>;
 }

@@ -27,3 +27,20 @@ test("Lernheft öffnet Hilfen separat und speichert nur den bewerteten Versuch",
   await expect(page.getByRole("table",{name:"Vom Bitstrom zum Steuerwerk"})).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+
+test("Theorie erklärt die Zustände und lässt den 01-Erkenner taktweise prüfen", async ({ page }) => {
+  await start(page);
+  await page.goto("./#lernhefte=moore");
+  const click = name => page.getByRole("button",{name,exact:true}).click();
+  await click("2 · Theorie");
+  await click("Weiter mit Teil 2");
+  await click("Bit 0");
+  await click("Bit 0");
+  await click("Bit 1");
+  await expect(page.getByText("Zustand C · Ausgabe 1 · Takt 3")).toBeVisible();
+  await click("Reset");
+  await expect(page.getByText("Zustand A · Ausgabe 0 · Takt 0")).toBeVisible();
+  await click("Weiter mit Teil 3");
+  await expect(page.getByText("Eine Tabellenzeile in Hardware übersetzen")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
