@@ -3,6 +3,7 @@ import { Card } from "../ui/primitives.jsx";
 import { Select } from "../ui/select.jsx";
 import { fmtShort, iso } from "../lib/util.js";
 import { subjectOf, topicFor, recordAttempt, fromBlock } from "../lib/workbooks.js";
+import { JavaPractice } from "./JavaPractice.jsx";
 import { PortLab } from "./PortLab.jsx";
 import { books } from "./workbooks.js";
 
@@ -42,9 +43,10 @@ export function Workbooks({ db }) {
   const index = step === 1 ? request.index || 0 : 0;
   const marked = saved === book && place?.step === step && place?.index === index;
   const requested = !!request;
+  const java = request?.id === "java";
   useEffect(() => {
     if (requested) target.current?.scrollIntoView({ block: "start" });
-  }, [requested, book, step]);
+  }, [requested, book, step, java]);
   const choose = (b, phase = 0, part = 0) => db.setWorkbook({ id: b.id, moduleId: block?.moduleId || request?.moduleId, step: phase, index: part });
   function togglePlace() {
     const next = marked ? null : { id: book.id, step, index };
@@ -58,12 +60,17 @@ export function Workbooks({ db }) {
   const visible = book ? [] : books.filter(b => matches(b, query))
     .sort((a,b) => Number(b.subject === subject) - Number(a.subject === subject));
   return <div ref={target} className="workbooks space-y-4">
-    {!book ? <Card title="Lernhefte · je 2 × 60 Minuten">
+    {java ? <JavaPractice open={id => db.setWorkbook({ id })} /> : !book ? <Card title="Lernhefte · je 2 × 60 Minuten">
       <p>Beginne mit Einstieg, Theorie und Beispiel. Nutze die zweite Stunde zum Üben, Vergleichen und Testen. Du kannst direkt zu jedem Abschnitt springen.</p>
       {saved && <button className="wb-entry wb-resume" onClick={() => choose(saved, place.step, place.index)}>
         <span className="wb-label">Weiterlesen · {phases[place.step]}{place.step === 1 && " · Teil " + (place.index+1)}</span>
         <strong>{saved.title}</strong>
       </button>}
+      <button className="wb-entry wb-resume" onClick={() => db.setWorkbook({id:"java"})}>
+        <span className="wb-label">EIDIP · Praxis</span>
+        <strong>Java-Training · 22 Aufgaben</strong>
+        <span>Vorübungen, Hinweise und Originalaufgaben von CSES und USACO</span>
+      </button>
       <label className="wb-search">Lernhefte durchsuchen
         <input type="search" className="field" placeholder="Fach oder Thema, etwa DS oder ReadB" value={query} onChange={e => setQuery(e.target.value)} />
       </label>

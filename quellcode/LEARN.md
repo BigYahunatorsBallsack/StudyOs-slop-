@@ -12,6 +12,8 @@ Unter **Woche** zeigt „Lernblöcke vorschlagen“ zuerst eine Vorschau. Die Bl
 
 Pro Heft sind zwei Stunden vorgesehen. Beginne mit 5 Minuten Einstieg, vier Theorieteilen mit Verständnisfragen (40 Minuten) und einem Beispiel (15 Minuten). Nutze die zweite Stunde für Aufgaben (30 Minuten), Lösungsvergleich (20 Minuten) und Selbsttest (10 Minuten). Im Heft zum Steuerwerk kannst du im zweiten Theorieteil den Automaten selbst takten. Du kannst zwischen den Abschnitten springen. Formuliere den eigenen Ansatz auf Papier oder in der IDE und öffne bei Bedarf einen einzelnen Hinweis. Vergleiche danach die Musterlösung und schließe sie vor dem Selbsttest wieder.
 
+Über **Java-Training** oder `#lernhefte=java` erreichst du 22 Übungsaufgaben mit eigenen Vorübungen und Links zu CSES und USACO. Die Einteilung ist ein Lernvorschlag. Die Markierung „Original gelöst“ bleibt im aktuellen Browser und ist unabhängig von den Lernversuchen des Lerncoachs.
+
 Für einen Direktlink hängst du den jeweiligen Zusatz an die App-Adresse an.
 
 | Modul | Lernheft | Zusatz |

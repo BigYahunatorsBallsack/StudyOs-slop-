@@ -72,3 +72,18 @@ test("Lesezeichen öffnet den richtigen Theorieteil und der Port zeigt parallele
   await expect(page.getByRole("button",{name:/Weiterlesen · Theorie/})).toHaveCount(0);
   expect((await stored(page)).topics).toHaveLength(0);
 });
+
+test("Java-Training hält Übung und Original getrennt", async ({page}) => {
+  await start(page);
+  await page.goto("./#lernhefte=java");
+  const solved = page.getByRole("checkbox",{name:"Distinct Numbers gelöst"});
+  await page.getByText("Vorübung auflösen",{exact:true}).first().click();
+  await expect(solved).not.toBeChecked();
+  await solved.check();
+  await page.getByRole("button",{name:"‹ Alle Lernhefte"}).click();
+  await page.getByRole("button",{name:/Java-Training · 22 Aufgaben/}).click();
+  await expect(solved).toBeChecked();
+  await page.getByRole("button",{name:/^Wege und Raster/}).click();
+  await expect(page.getByRole("link",{name:/Message Route/})).toHaveAttribute("href","https://cses.fi/problemset/task/1667");
+  expect((await stored(page)).topics).toHaveLength(0);
+});

@@ -1,3 +1,4 @@
+import { javaTasks } from "../../src/views/javaTasks.js";
 import { describe, it, expect } from "vitest";
 import { books } from "../../src/views/workbooks.js";
 import { fromBlock, recordAttempt, subjectOf } from "../../src/lib/workbooks.js";
@@ -44,4 +45,13 @@ describe("Lernhefte", () => {
     expect(second.topics[0].practice.due).toBe("2026-03-09");
     expect(data.topics).toHaveLength(0);
   });
+});
+
+it("enthält 22 verschiedene Java-Aufgaben mit Vorübung und Original", () => {
+  expect(javaTasks).toHaveLength(22);
+  expect(new Set(javaTasks.map(t => t.url)).size).toBe(22);
+  for (const t of javaTasks) {
+    expect(["cses.fi","usaco.org"]).toContain(new URL(t.url).hostname);
+    expect([t.q,t.hint,t.answer].every(Boolean)).toBe(true);
+  }
 });
