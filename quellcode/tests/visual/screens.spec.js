@@ -28,8 +28,12 @@ for (const theme of ['retro']) {
     test(`${view} (${theme})`, async ({ page }) => {
       await setup(page, theme);
       await nav(page, tab).click();
-      /* Bereich gewechselt und zwei Bilder gezeichnet, statt einer festen Wartezeit */
+      /* Die Navigation wechselt vor dem nachgeladenen Inhalt. Erst die Überschrift
+         der Zielseite und deren Schrift abwarten, damit kein Ladebild verglichen wird. */
       await expect(nav(page, tab)).toHaveAttribute('aria-current', 'page');
+      const title = { heute: /Dienstag/i, woche: /KW\s*43/i, module: /Module/i };
+      await expect(page.locator('.page-title').filter({ hasText: title[view] })).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
       await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
       await expect(page).toHaveScreenshot(`${view}-${theme}.png`, { fullPage: true, animations: 'disabled', maxDiffPixelRatio: 0.02, mask: [page.getByText(/^StudyOS \d/)] });
     });
