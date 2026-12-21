@@ -1,18 +1,9 @@
 import { test, expect } from '@playwright/test';
 
 /* Fehler im Bedienverhalten (Zustände, Aufräumen von Timern und Listenern, Fokus); jeder Test muss ohne Konsolenfehler laufen */
-const pageErrors = new WeakMap();
-test.beforeEach(async ({ page }) => {
-  await page.route('https://tum-dev.github.io/**', (r) => r.fulfill({ json: { days: [] } }));
-  const list = [];
-  pageErrors.set(page, list);
-  page.on('pageerror', (e) => list.push(String(e)));
-  page.on('console', (m) => { if (m.type() === 'error') list.push(m.text()); });
-});
-test.afterEach(async ({ page }) => { expect(pageErrors.get(page), 'Konsolenfehler').toEqual([]); });
+import { guard, nav, stored } from './helpers.js';
+guard(test);
 
-const nav = (page, name) => page.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('button', { name });
-const stored = (page) => page.evaluate(() => window.STUDYOS_ENV.load());
 const seed = (page, extraFn) => page.evaluate(async (src) => {
   const extra = new Function('return ' + src)();
   const day = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toLocaleDateString('sv-SE'); };
@@ -43,8 +34,13 @@ test('Wochenraster: Termin-Karte schließt beim Wechsel in die nächste Woche (T
   await page.reload();
   await nav(page, 'Woche').click();
   await page.getByRole('tab', { name: 'Raster' }).click();
-  await page.keyboard.press('Tab'); // ab jetzt Tastatur: Fokus ist sichtbar (:focus-visible)
-  await page.getByRole('button', { name: /Vorlesung Diskrete Strukturen, 12:00 bis 14:00/ }).focus();
+  const lecture = page.getByRole('button', { name: /Vorlesung Diskrete Strukturen, 12:00 bis 14:00/ });
+  // Die Karte schließt beim Scrollen. Erst den Termin ins Bild holen, dann per Tastatur fokussieren.
+  await page.keyboard.press('Tab');
+  await lecture.scrollIntoViewIfNeeded();
+  await lecture.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  await lecture.focus();
+  await expect(lecture).toBeFocused();
   const card = page.getByRole('dialog', { name: 'Diskrete Strukturen, Vorlesung' });
   await expect(card).toBeVisible();
   await page.getByRole('button', { name: 'Nächste Woche' }).focus();
