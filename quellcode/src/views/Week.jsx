@@ -319,7 +319,14 @@ function WeekGrid({ db, days, weekSes, single = false, wsum = null }) {
   const y = (min) => ((min - startH * 60) / 60) * hp;
   const hours = Array.from({ length: endH - startH + 1 }, (_, i) => startH + i);
   const hwByDay = (d) => data.homework.filter((h) => h.due === d && !h.dueTime);
-  const blockName = ev => ev.videoKey ? "Video" : ev.reserve ? "Reserve" : ev.homeworkId ? "Abgabe" : shortName(ev.title);
+  const blockName = ev => {
+    if (ev.videoKey) return "Video";
+    if (ev.homeworkId) return "Abgabe";
+    if (ev.title?.startsWith("Java-Training · ")) return "Java " + (ev.title.match(/· (\d+)/)?.[1] || "üben");
+    if (ev.title?.startsWith("Vollständige Induktion · ")) return "Induktion";
+    if (ev.reserve && ev.title?.startsWith("Reserve · ")) return "Reserve";
+    return shortName(ev.title);
+  };
   const evName = (ev) => { const m = db.mod(ev.moduleId); return ev.isBlock ? ev.title : ev.isExam ? `Prüfung ${shortName(m?.name) || ""}`.trim() : `${shortName(m?.name) || "Termin"} ${ev.type || ""}`.trim(); };
   const anyAllDay = shown.some((d) => hwByDay(d).length || uniDatesOn(d, data.settings).length || data.exams.some((e) => e.date === d && !e.time));
   const nowMin = toMin(nowHM());

@@ -14,6 +14,10 @@ Pro Heft sind zwei Stunden vorgesehen. Beginne mit 5 Minuten Einstieg, vier Theo
 
 Über **Java-Training** oder `#lernhefte=java` erreichst du 22 Übungsaufgaben mit eigenen Vorübungen und Links zu CSES und USACO. Die Einteilung ist ein Lernvorschlag. Die Markierung „Original gelöst“ bleibt im aktuellen Browser und ist unabhängig von den Lernversuchen des Lerncoachs.
 
+**Lernstunden planen** öffnet den gewohnten Kalenderdialog für die erste oder zweite Stunde. Das Java-Training bietet dieselbe Funktion pro Aufgabe. Die Suche prüft die nächsten 14 Tage ab heute innerhalb der regulären Lernfenster, hält 15 Minuten Abstand und überspringt Reservefenster und Prüfungstage ohne bekannte Uhrzeit. Ohne passenden Platz wählst du die Zeiten selbst. Der Eintrag entsteht erst beim Speichern. Ein bereits geplanter gleichnamiger Block lässt sich wieder öffnen.
+
+Behalte beim Verschieben den Titel bei. Über „Lernhefte öffnen“ im Termin kommst du direkt zum Heft, bei der zweiten Stunde zu den Aufgaben und beim Java-Training zur passenden Vorübung. Vorübung und Original lassen sich im selben Browser getrennt abhaken. Beide PDF-Bände, das Java-Arbeitsblatt und das ZIP mit acht Vorübungen und Tests stehen als Downloads bereit. Nach erfolgreicher Installation der aktuellen App-Version sind sie im Offline-Cache.
+
 Für einen Direktlink hängst du den jeweiligen Zusatz an die App-Adresse an.
 
 | Modul | Lernheft | Zusatz |

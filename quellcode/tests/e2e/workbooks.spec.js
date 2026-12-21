@@ -78,12 +78,26 @@ test("Java-Training hält Übung und Original getrennt", async ({page}) => {
   await page.goto("./#lernhefte=java");
   const solved = page.getByRole("checkbox",{name:"Distinct Numbers gelöst"});
   await page.getByText("Vorübung auflösen",{exact:true}).first().click();
+  await page.getByRole("checkbox",{name:"Distinct Numbers Vorübung erledigt"}).check();
   await expect(solved).not.toBeChecked();
   await solved.check();
   await page.getByRole("button",{name:"‹ Alle Lernhefte"}).click();
   await page.getByRole("button",{name:/Java-Training · 22 Aufgaben/}).click();
   await expect(solved).toBeChecked();
+  await expect(page.getByRole("checkbox",{name:"Distinct Numbers Vorübung erledigt"})).toBeChecked();
   await page.getByRole("button",{name:/^Wege und Raster/}).click();
   await expect(page.getByRole("link",{name:/Message Route/})).toHaveAttribute("href","https://cses.fi/problemset/task/1667");
   expect((await stored(page)).topics).toHaveLength(0);
+});
+
+test("Lernheft bietet Offline-Dateien und einen bearbeitbaren Termin an", async ({page}) => {
+  await start(page);
+  await page.goto("./#lernhefte");
+  await expect(page.getByRole("link",{name:"Band 2 · PDF"})).toHaveAttribute("href","./lernen/Band-2.pdf");
+  await page.getByRole("button",{name:/Vollständige Induktion/}).click();
+  await page.getByText("Lernstunden planen",{exact:true}).click();
+  await page.getByRole("button",{name:"Stunde 2 planen"}).click();
+  await expect(page.locator("#f-title")).toHaveValue("Vollständige Induktion · Aufgaben und Selbsttest");
+  await page.getByRole("button",{name:"Abbrechen",exact:true}).click();
+  expect((await stored(page)).blocks || []).toHaveLength(0);
 });

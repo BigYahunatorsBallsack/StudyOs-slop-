@@ -31,3 +31,9 @@
 .wb-resume { border-left: 3px solid var(--accent-text); padding: .8rem; background: var(--line); margin-bottom: 1rem; }
 .workbooks .wb-search { display: block; margin: 1rem 0; }
 .workbooks .wb-search input { display: block; width: 100%; margin-top: .3rem; }
+
+.wb-downloads,.wb-plans > div { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem 1rem; margin:.75rem 0; }
+.wb-downloads a { padding:.55rem .8rem; color:var(--accent-text); border:1px solid var(--line-strong); border-radius:.45rem; font-weight:600; font-size:.9rem; }
+.wb-downloads a:hover { text-decoration:underline; }
+.wb-plans > div { justify-content:space-between; }
+.workbooks .wb-nav label { cursor:pointer; padding:.45rem 0; }

@@ -1,7 +1,7 @@
 import { javaTasks } from "../../src/views/javaTasks.js";
 import { describe, it, expect } from "vitest";
 import { books } from "../../src/views/workbooks.js";
-import { fromBlock, recordAttempt, subjectOf } from "../../src/lib/workbooks.js";
+import { nextStudySlot, javaTaskIndex, fromBlock, recordAttempt, subjectOf } from "../../src/lib/workbooks.js";
 import { autoPlan } from "../../src/lib/autoPlan.js";
 
 const data = {
@@ -54,4 +54,25 @@ it("enthält 22 verschiedene Java-Aufgaben mit Vorübung und Original", () => {
     expect(["cses.fi","usaco.org"]).toContain(new URL(t.url).hostname);
     expect([t.q,t.hint,t.answer].every(Boolean)).toBe(true);
   }
+});
+
+describe("Lernstunden im Kalender", () => {
+  it("findet die Java-Aufgabe auch nach einer Änderung der Reihenfolge", () => {
+    expect(javaTaskIndex("Java-Training · 01 Distinct Numbers · Vorübung und Tests", javaTasks)).toBe(0);
+    expect(javaTaskIndex("Java-Training · 17 Message Route", javaTasks)).toBe(7);
+    expect(javaTaskIndex("Java-Training · 01 unbekannt", javaTasks)).toBe(-1);
+    expect(javaTaskIndex(undefined, javaTasks)).toBe(-1);
+  });
+
+  it("überspringt Reserven, ganztägige Prüfungen und belegte Zeiten mit Puffer", () => {
+    const plan = {...data, settings:{studyWindows:["08:00-11:00*", "08:00-12:00", "09:00-12:00", "", "", "", ""]},
+      exams:[{date:"2026-03-03"}], blocks:[{date:"2026-03-04",start:"09:00",end:"10:00"}]};
+    expect(nextStudySlot(plan,new Date(2026,2,2,7))).toEqual({date:"2026-03-04",start:"10:15",end:"11:15"});
+    expect(plan.blocks).toHaveLength(1);
+  });
+
+  it("plant nie rückwirkend und erfindet keine Lernfenster", () => {
+    expect(nextStudySlot(data,new Date(2026,2,2,9,13))).toEqual({date:"2026-03-02",start:"09:30",end:"10:30"});
+    expect(nextStudySlot({...data,settings:{}},new Date(2026,2,2,9))).toBeNull();
+  });
 });

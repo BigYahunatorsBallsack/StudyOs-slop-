@@ -60,7 +60,8 @@ for (const f of readdirSync('node_modules/katex/dist/fonts')) if (f.endsWith('.w
 // 3) Service Worker mit Inhalts-Hash der Shell-Dateien. Formeln und Code-Farben (extras.js, KaTeX) werden
 // nicht vorab geladen, sondern beim ersten Gebrauch zwischengespeichert; der Hash deckt sie trotzdem ab.
 const fonts = ['silkscreen-latin-400', 'silkscreen-latin-700', 'jetbrains-mono-latin-400', 'jetbrains-mono-latin-700', 'vt323-latin-400'].map((f) => `fonts/${f}.woff2`);
-const shell = ['index.html', 'app.js', ...chunks, 'style.css', ...fonts, 'manifest.webmanifest', 'favicon.svg', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
+const shell = ['index.html', 'app.js', ...chunks, 'style.css', ...fonts, 'manifest.webmanifest', 'favicon.svg', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png',
+  'lernen/Band-1.pdf', 'lernen/Band-2.pdf', 'lernen/Java-Training.pdf', 'lernen/Java-Training.zip'];
 const h = createHash('sha256');
 for (const f of [...shell, 'extras.js', 'katex/katex.min.css']) h.update(f).update(readFileSync('dist/' + f));
 const hash = h.digest('hex').slice(0, 12);

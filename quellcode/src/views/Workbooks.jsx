@@ -2,7 +2,9 @@ import React, { useEffect, useRef, useState } from "react";
 import { Card } from "../ui/primitives.jsx";
 import { Select } from "../ui/select.jsx";
 import { fmtShort, iso } from "../lib/util.js";
-import { subjectOf, topicFor, recordAttempt, fromBlock } from "../lib/workbooks.js";
+import { PlanLesson } from "./PlanLesson.jsx";
+import { javaTasks } from "./javaTasks.js";
+import { javaTaskIndex, subjectOf, topicFor, recordAttempt, fromBlock } from "../lib/workbooks.js";
 import { JavaPractice } from "./JavaPractice.jsx";
 import { PortLab } from "./PortLab.jsx";
 import { books } from "./workbooks.js";
@@ -35,18 +37,21 @@ export function Workbooks({ db }) {
   const request = db.workbook;
   const block = request?.block;
   const data = db.data;
+  const exercise = javaTaskIndex(block?.title,javaTasks);
   const book = books.find(b => b.id === request?.id) || (block && fromBlock(data, books, block));
   const subject = subjectOf(db.mod(block?.moduleId));
   const modules = data.modules.filter(m => !m.archived);
   const target = useRef(null);
-  const step = request?.step || 0;
+  const matching = modules.filter(m => subjectOf(m) === book?.subject);
+  const moduleId = matching.find(m => m.id === (block?.moduleId || request?.moduleId))?.id || matching[0]?.id;
+  const step = request?.step ?? (book && block?.title?.endsWith("· Aufgaben und Selbsttest") ? 3 : 0);
   const index = step === 1 ? request.index || 0 : 0;
   const marked = saved === book && place?.step === step && place?.index === index;
   const requested = !!request;
-  const java = request?.id === "java";
+  const java = request?.id === "java" || exercise >= 0 || block?.title?.startsWith("Java-Training · ");
   useEffect(() => {
     if (requested) target.current?.scrollIntoView({ block: "start" });
-  }, [requested, book, step, java]);
+  }, [requested, book, step, java, exercise]);
   const choose = (b, phase = 0, part = 0) => db.setWorkbook({ id: b.id, moduleId: block?.moduleId || request?.moduleId, step: phase, index: part });
   function togglePlace() {
     const next = marked ? null : { id: book.id, step, index };
@@ -60,8 +65,12 @@ export function Workbooks({ db }) {
   const visible = book ? [] : books.filter(b => matches(b, query))
     .sort((a,b) => Number(b.subject === subject) - Number(a.subject === subject));
   return <div ref={target} className="workbooks space-y-4">
-    {java ? <JavaPractice open={id => db.setWorkbook({ id })} /> : !book ? <Card title="Lernhefte · je 2 × 60 Minuten">
+    {java ? <JavaPractice key={exercise} db={db} exercise={exercise} preferred={block?.moduleId} open={id => db.setWorkbook({ id })} /> : !book ? <Card title="Lernhefte · je 2 × 60 Minuten">
       <p>Beginne mit Einstieg, Theorie und Beispiel. Nutze die zweite Stunde zum Üben, Vergleichen und Testen. Du kannst direkt zu jedem Abschnitt springen.</p>
+      <div className="wb-downloads">
+        <a href="./lernen/Band-1.pdf" download="StudyOS-Lernhefte-Band-1.pdf">Band 1 · PDF</a>
+        <a href="./lernen/Band-2.pdf" download="StudyOS-Lernhefte-Band-2.pdf">Band 2 · PDF</a>
+      </div>
       {saved && <button className="wb-entry wb-resume" onClick={() => choose(saved, place.step, place.index)}>
         <span className="wb-label">Weiterlesen · {phases[place.step]}{place.step === 1 && " · Teil " + (place.index+1)}</span>
         <strong>{saved.title}</strong>
@@ -93,12 +102,22 @@ export function Workbooks({ db }) {
         <button className="link-btn" onClick={togglePlace}>{marked ? "Lesezeichen entfernen" : saved ? "Lesezeichen hierher verschieben" : "Lesezeichen setzen"}</button>
         {marked && <p className="wb-label" role="status">In diesem Browser gespeichert · {phases[step]}{step === 1 && " · Teil " + (index+1)}</p>}
         {error && <p role="alert">Das Lesezeichen konnte nicht geändert werden. Prüfe den lokalen Browserspeicher.</p>}
+        <details>
+          <summary>Lernstunden planen</summary>
+          <p>Wähle eine Stunde. StudyOS schlägt ein freies Lernfenster vor, wenn eines passt. Prüfe den Termin vor dem Speichern.</p>
+          <div className="wb-plans">
+            {["Einstieg, Theorie und Beispiel","Aufgaben und Selbsttest"].map((name,i) =>
+              <div key={name}><span>{i+1} · {name}</span>
+                <PlanLesson db={db} moduleId={moduleId} title={book.title+" · "+name} label={"Stunde "+(i+1)+" planen"} />
+              </div>)}
+          </div>
+        </details>
         <div className="wb-steps">
           {phases.map((name,i) => <button key={name} aria-current={step === i ? "step" : undefined} onClick={() => choose(book,i)}>{i+1} · {name}</button>)}
         </div>
       </Card>
       <Card key={book.id + step} title={phases[step] + " · " + minutes[step] + " min"}>
-        <Phase index={index} setIndex={i => choose(book,1,i)} book={book} step={step} db={db} modules={modules.filter(m => subjectOf(m) === book.subject)} preferred={block?.moduleId || request?.moduleId} />
+        <Phase index={index} setIndex={i => choose(book,1,i)} book={book} step={step} db={db} modules={matching} preferred={block?.moduleId || request?.moduleId} />
         <div className="wb-nav">
           {step > 0 && <button className="btn btn-ghost" onClick={() => choose(book, step-1)}>Zurück</button>}
           {step < 5 && (step !== 1 || index === book.lessons.length-1) && <button className="btn btn-solid" onClick={() => choose(book, step+1)}>{step === 1 ? "Zum Beispiel" : "Weiter · " + phases[step+1]}</button>}
