@@ -44,3 +44,31 @@ test("Theorie erklärt die Zustände und lässt den 01-Erkenner taktweise prüfe
   await expect(page.getByText("Eine Tabellenzeile in Hardware übersetzen")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+
+test("Lesezeichen öffnet den richtigen Theorieteil und der Port zeigt parallele Arbeit", async ({page}) => {
+  await start(page);
+  await page.goto("./#lernhefte");
+  const click = name => page.getByRole("button",{name,exact:true}).click();
+  const search = page.getByRole("searchbox",{name:"Lernhefte durchsuchen"});
+  await search.fill("nichtsdergleichen");
+  await expect(page.getByText(/Kein Treffer. Probiere/)).toBeVisible();
+  await search.fill("ERA ReadB");
+  await page.getByRole("button",{name:/Ein Port für zwei Operanden/}).click();
+  await click("2 · Theorie");
+  await click("Teil 2");
+  await click("Lesezeichen setzen");
+  await page.reload();
+  await page.goto("./#lernhefte");
+  await page.getByRole("button",{name:/Weiterlesen · Theorie · Teil 2/}).click();
+  await click("Nächster Takt");
+  await click("Nächster Takt");
+  await expect(page.getByText("Takt 3 von 5 · ReadB")).toBeVisible();
+  await click("sw");
+  await click("Nächster Takt");
+  await click("Nächster Takt");
+  await expect(page.getByText("Takt 3 von 4 · MemAddr")).toBeVisible();
+  await click("Lesezeichen entfernen");
+  await click("‹ Alle Lernhefte");
+  await expect(page.getByRole("button",{name:/Weiterlesen · Theorie/})).toHaveCount(0);
+  expect((await stored(page)).topics).toHaveLength(0);
+});

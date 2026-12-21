@@ -1,3 +1,5 @@
+import { moreBooks } from "./fortsetzung.js";
+
 // Eigene Aufgaben und Lösungen. IDs bleiben für gespeicherte Themen stabil.
 export const books = [
   {
@@ -1218,5 +1220,6 @@ export const books = [
         "answer": "Beide Variablen zeigen auf dasselbe Objekt. xs sieht ebenfalls Kim. Weise ys vor der Änderung eine neue ArrayList<>(xs) zu. Bei Strings reicht die getrennte Listenstruktur für diesen Austausch aus."
       }
     ]
-  }
+  },
+  ...moreBooks,
 ];

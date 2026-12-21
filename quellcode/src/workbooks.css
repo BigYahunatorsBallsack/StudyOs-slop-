@@ -20,3 +20,14 @@
 .wb-table th, .wb-table td { border-bottom: 1px solid var(--line-strong); text-align: left; padding: .4rem; overflow-wrap: normal; }
 .wb-table th { color: var(--accent-text); }
 @media (min-width: 650px) { .wb-steps { grid-template-columns: repeat(3,1fr); } }
+
+.wb-lab { margin: 1.25rem 0; padding: 1rem; border: 1px solid var(--line-strong); border-radius: .75rem; }
+.wb-lab h3 { margin-top: 0; }
+.wb-lab dl { margin: .5rem 0; display: grid; grid-template-columns: 2.5fr 1fr 1fr; gap: .4rem; }
+.wb-lab dl div { background: var(--line); padding: .5rem; }
+.wb-lab dt { font-size: .83rem; }
+.wb-lab dd { margin: 0; font-weight: bold; }
+.wb-lab button:disabled { opacity: .5; }
+.wb-resume { border-left: 3px solid var(--accent-text); padding: .8rem; background: var(--line); margin-bottom: 1rem; }
+.workbooks .wb-search { display: block; margin: 1rem 0; }
+.workbooks .wb-search input { display: block; width: 100%; margin-top: .3rem; }

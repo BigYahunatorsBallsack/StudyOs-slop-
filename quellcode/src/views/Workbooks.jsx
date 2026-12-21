@@ -3,12 +3,34 @@ import { Card } from "../ui/primitives.jsx";
 import { Select } from "../ui/select.jsx";
 import { fmtShort, iso } from "../lib/util.js";
 import { subjectOf, topicFor, recordAttempt, fromBlock } from "../lib/workbooks.js";
+import { PortLab } from "./PortLab.jsx";
 import { books } from "./workbooks.js";
 
 const phases = ["Einstieg", "Theorie", "Beispiel", "Aufgaben", "Lösungen", "Selbsttest"];
 const minutes = [5, 40, 15, 30, 20, 10];
 
+const placeKey = "studyos-workbook-place";
+function readPlace() {
+  try {
+    const place = JSON.parse(localStorage.getItem(placeKey));
+    const book = books.find(b => b.id === place?.id);
+    if (book && Number.isInteger(place.step) && phases[place.step] &&
+        Number.isInteger(place.index) && book.lessons[place.index]) return place;
+  } catch { /* Reading also works when local storage is unavailable. */ }
+  return null;
+}
+
+function matches(book, query) {
+  const searchable = [book.subject, book.title, book.goal, ...book.opening,
+    ...book.lessons.flatMap(l => [l.title, ...l.body]), ...book.tasks.map(t => t[0])].join(" ").toLowerCase();
+  return query.toLowerCase().trim().split(/\s+/).every(word => searchable.includes(word));
+}
+
 export function Workbooks({ db }) {
+  const [place, setPlace] = useState(readPlace);
+  const [error, setError] = useState(false);
+  const [query, setQuery] = useState("");
+  const saved = books.find(b => b.id === place?.id);
   const request = db.workbook;
   const block = request?.block;
   const data = db.data;
@@ -17,15 +39,37 @@ export function Workbooks({ db }) {
   const modules = data.modules.filter(m => !m.archived);
   const target = useRef(null);
   const step = request?.step || 0;
+  const index = step === 1 ? request.index || 0 : 0;
+  const marked = saved === book && place?.step === step && place?.index === index;
+  const requested = !!request;
   useEffect(() => {
-    if (request) target.current?.scrollIntoView({ block: "start" });
-  }, [request]);
-  const choose = (b, index = 0) => db.setWorkbook({ id: b.id, moduleId: block?.moduleId || request?.moduleId, step: index });
+    if (requested) target.current?.scrollIntoView({ block: "start" });
+  }, [requested, book, step]);
+  const choose = (b, phase = 0, part = 0) => db.setWorkbook({ id: b.id, moduleId: block?.moduleId || request?.moduleId, step: phase, index: part });
+  function togglePlace() {
+    const next = marked ? null : { id: book.id, step, index };
+    try {
+      if (next) localStorage.setItem(placeKey, JSON.stringify(next));
+      else localStorage.removeItem(placeKey);
+      setPlace(next);
+      setError(false);
+    } catch { setError(true); }
+  }
+  const visible = book ? [] : books.filter(b => matches(b, query))
+    .sort((a,b) => Number(b.subject === subject) - Number(a.subject === subject));
   return <div ref={target} className="workbooks space-y-4">
     {!book ? <Card title="Lernhefte · je 2 × 60 Minuten">
       <p>Beginne mit Einstieg, Theorie und Beispiel. Nutze die zweite Stunde zum Üben, Vergleichen und Testen. Du kannst direkt zu jedem Abschnitt springen.</p>
-      {subject && <p className="wb-label">Passend zum Lernblock · {subject}</p>}
-      {[...books.filter(b => b.subject === subject), ...books.filter(b => b.subject !== subject)].map(b => {
+      {saved && <button className="wb-entry wb-resume" onClick={() => choose(saved, place.step, place.index)}>
+        <span className="wb-label">Weiterlesen · {phases[place.step]}{place.step === 1 && " · Teil " + (place.index+1)}</span>
+        <strong>{saved.title}</strong>
+      </button>}
+      <label className="wb-search">Lernhefte durchsuchen
+        <input type="search" className="field" placeholder="Fach oder Thema, etwa DS oder ReadB" value={query} onChange={e => setQuery(e.target.value)} />
+      </label>
+      {query && <button className="link-btn" onClick={() => setQuery("")}>Suche löschen</button>}
+      <p className="wb-label" role="status">{visible.length ? visible.length + " von " + books.length + " Heften" : "Kein Treffer. Probiere einen anderen Begriff."}{subject && " · Lernblock " + subject}</p>
+      {visible.map(b => {
         const results = modules.filter(m => subjectOf(m) === b.subject).map(m => topicFor(data,b,m.id)?.practice).filter(Boolean);
         const due = results.map(p => p.due).filter(Boolean).sort()[0];
         return <button key={b.id} className="wb-entry" onClick={() => choose(b)}>
@@ -39,29 +83,32 @@ export function Workbooks({ db }) {
         <p className="wb-label">{book.subject} · 2 × 60 min</p>
         <h2 className="section-title">{book.title}</h2>
         <p>{book.goal}</p>
+        <button className="link-btn" onClick={togglePlace}>{marked ? "Lesezeichen entfernen" : saved ? "Lesezeichen hierher verschieben" : "Lesezeichen setzen"}</button>
+        {marked && <p className="wb-label" role="status">In diesem Browser gespeichert · {phases[step]}{step === 1 && " · Teil " + (index+1)}</p>}
+        {error && <p role="alert">Das Lesezeichen konnte nicht geändert werden. Prüfe den lokalen Browserspeicher.</p>}
         <div className="wb-steps">
           {phases.map((name,i) => <button key={name} aria-current={step === i ? "step" : undefined} onClick={() => choose(book,i)}>{i+1} · {name}</button>)}
         </div>
       </Card>
       <Card key={book.id + step} title={phases[step] + " · " + minutes[step] + " min"}>
-        <Phase book={book} step={step} db={db} modules={modules.filter(m => subjectOf(m) === book.subject)} preferred={block?.moduleId || request?.moduleId} />
+        <Phase index={index} setIndex={i => choose(book,1,i)} book={book} step={step} db={db} modules={modules.filter(m => subjectOf(m) === book.subject)} preferred={block?.moduleId || request?.moduleId} />
         <div className="wb-nav">
           {step > 0 && <button className="btn btn-ghost" onClick={() => choose(book, step-1)}>Zurück</button>}
-          {step < 5 && <button className="btn btn-solid" onClick={() => choose(book, step+1)}>{step === 1 ? "Zum Beispiel" : "Weiter · " + phases[step+1]}</button>}
+          {step < 5 && (step !== 1 || index === book.lessons.length-1) && <button className="btn btn-solid" onClick={() => choose(book, step+1)}>{step === 1 ? "Zum Beispiel" : "Weiter · " + phases[step+1]}</button>}
         </div>
       </Card>
     </>}
   </div>;
 }
 
-function Phase({ book: b, step, db, modules, preferred }) {
+function Phase({ index, setIndex, book: b, step, db, modules, preferred }) {
   if (step === 0) return <>
     <h3>{b.opening[0]}</h3>
     {b.opening.slice(1).map(p => <p key={p}>{p}</p>)}
     <p className="wb-label">Dein Weg durch die Theorie</p>
     {b.lessons.map((l,i) => <p key={l.title}>{i+1} · {l.title}</p>)}
   </>;
-  if (step === 1) return <Theory book={b} />;
+  if (step === 1) return <Theory book={b} index={index} setIndex={setIndex} />;
   if (step === 2) return <>
     <h3>Vor dem Beispiel</h3><p>{b.warm}</p><details><summary>Antwort prüfen</summary><p>{b.recall}</p></details>
     <h3>Durchgerechnetes Beispiel</h3><p>{b.example}</p>
@@ -121,8 +168,7 @@ function ReadingTable({ rows, title }) {
   </table></div>;
 }
 
-function Theory({ book }) {
-  const [index, setIndex] = useState(0);
+function Theory({ book, index, setIndex }) {
   const target = useRef(null);
   const l = book.lessons[index];
   function jump(i) {
@@ -139,6 +185,7 @@ function Theory({ book }) {
         <p>{p}</p>
         {i === 0 && <ReadingTable rows={l.grid} title={l.title} />}
       </React.Fragment>)}
+      {book.id === "register" && index === 1 && <PortLab />}
       {book.id === "moore" && index === 1 && <Machine />}
       <p className="wb-label">Kurz selbst probieren</p><p>{l.question}</p>
       <details><summary>Gedankengang vergleichen</summary><p>{l.answer}</p></details>

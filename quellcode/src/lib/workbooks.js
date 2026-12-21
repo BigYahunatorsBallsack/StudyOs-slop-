@@ -5,7 +5,7 @@ export function subjectOf(m) {
   const name = [m?.code, m?.name].join(" ");
   if (/\b(IN0015|DS|Diskrete Strukturen)\b/i.test(name)) return "DS";
   if (/\b(IN0004|ERA|Rechnerarchitektur)\b/i.test(name)) return "ERA";
-  if (/\b(CIT123001|IN0001|EIDI[P]?|Informatik und das Programmieren)\b/i.test(name)) return "EIDIP";
+  if (/\b(CIT123001|IN0001|EIDI[P]?|Informatik und (?:das Programmieren|Programmierung))\b/i.test(name)) return "EIDIP";
   return "";
 }
 

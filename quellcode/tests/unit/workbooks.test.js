@@ -13,6 +13,12 @@ describe("Lernhefte", () => {
   it("hat getrennte Hilfen und Lösungen für jedes Heft", () => {
     expect(new Set(books.map(b => b.id)).size).toBe(books.length);
     for (const book of books) {
+      expect(book.id).toMatch(/^[a-z-]+$/);
+      expect(book.lessons).toHaveLength(4);
+      for (const lesson of book.lessons) {
+        expect(lesson.grid.every(row => row.length === lesson.grid[0].length)).toBe(true);
+        expect(lesson.answer).toBeTruthy();
+      }
       expect(book.tasks).toHaveLength(3);
       for (const task of book.tasks) expect(task.slice(0,4).filter(Boolean)).toHaveLength(4);
       expect(book.table.every(row => row.length === book.table[0].length)).toBe(true);
@@ -20,6 +26,7 @@ describe("Lernhefte", () => {
   });
   it("erkennt Kürzel und Modulcodes, ohne fremde Themen zu verändern", () => {
     expect(subjectOf({code:"IN0004"})).toBe("ERA");
+    expect(subjectOf({name:"Einführung in die Informatik und Programmierung"})).toBe("EIDIP");
     expect(subjectOf({name:"EidIP"})).toBe("EIDIP");
     expect(recordAttempt(data,books[2],"ds","Mit Lösung")).toBe(data);
     expect(recordAttempt(data,books[0],"fremd","Mit Lösung")).toBe(data);

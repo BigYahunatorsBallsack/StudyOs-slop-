@@ -21,6 +21,13 @@ Für einen Direktlink hängst du den jeweiligen Zusatz an die App-Adresse an.
 | ERA | Vom Bitstrom zum Steuerwerk | `#lernhefte=moore` |
 | ERA | Taktzeit, CPI und Multicycle | `#lernhefte=takt` |
 | EIDIP | Java-Listen und Generics | `#lernhefte=listen` |
+| DS | Vollständige Induktion | `#lernhefte=induktion` |
+| DS | Kombinatorik und Doppelzählung | `#lernhefte=zaehlen` |
+| ERA | Ein Port für zwei Operanden | `#lernhefte=register` |
+| ERA | Arrays und Schleifen in RISC-V | `#lernhefte=speicher` |
+| EIDIP | Rekursion und Wege in Java | `#lernhefte=rekursion` |
+
+Die Suche kombiniert Fach, Thema und Begriffe aus dem Theorietext. Mit **Lesezeichen setzen** merkst du dir einen Abschnitt und bei Theorie auch den Teil. **Weiterlesen** öffnet die Stelle im selben Browser. Ein neues Lesezeichen ersetzt das vorige. Es wird kein Lernversuch eingetragen. Beim Heft „Ein Port für zwei Operanden“ zeigt Teil 2 die Zugriffe auf die Registerbank pro Takt für add, sw, lw und zwei Varianten von beq.
 
 Alle Inhalte gehören zur App und funktionieren ohne KI-Anfrage. Zum Lesen brauchst du kein zugeordnetes Modul. Zum Speichern wählst du im Selbsttest ein passendes aktives Modul und dein Ergebnis aus. **Versuch speichern** aktualisiert das zugehörige Thema im Wissenscheck oder legt es an. Offene und mit Hilfe gelöste Versuche werden am Folgetag fällig, selbst gelöste nach sieben Tagen. Ein Kalendereintrag hängt von der aktivierten Automatik, freien Lernfenstern und dringenden Abgaben ab. Lernzeit und Erledigt-Status des Blocks bleiben beim Speichern unverändert.
 
