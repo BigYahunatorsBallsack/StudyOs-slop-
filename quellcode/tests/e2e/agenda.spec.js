@@ -21,7 +21,7 @@ test("Heute führt in die Lernwoche, Nachholen ändert erst beim Speichern den v
   await page.getByRole("button",{name:/Heute · 1 h 45 min offen/}).click();
   await expect(page.getByRole("tab",{name:"Lernplan",exact:true})).toHaveAttribute("aria-selected","true");
   await expect(page.locator(".study-row")).toHaveCount(3);
-  await page.getByRole("button",{name:/^Mi, 23.12./}).click();
+  await page.getByRole("button",{name:/^Mi 105 Minuten · 23\.12\./}).click();
   await expect(page.locator(".study-row")).toHaveCount(2);
   await page.getByRole("button",{name:"Verpasst 1"}).click();
   const late = page.getByRole("button",{name:"Nachholen",exact:true});

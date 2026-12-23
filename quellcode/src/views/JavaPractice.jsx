@@ -57,35 +57,38 @@ export function JavaPractice({ open, db, exercise, preferred, planned }) {
       localStorage.setItem(warm ? warmKey : key,JSON.stringify(next));
     } catch { setTemporary(true); }
   }
+  const downloads = <div className="wb-downloads">
+    <a download="StudyOS-Java-Training.zip" href="./lernen/Java-Training.zip">Java-Dateien und Tests · ZIP</a>
+    <a download="Java-Training.pdf" href="./lernen/Java-Training.pdf">Arbeitsblatt · PDF</a>
+  </div>;
   return <>
     <Card>
       <button className="link-btn" onClick={() => open()}>‹ Alle Lernhefte</button>
       <h2 className="section-title">Java-Training · 22 Aufgaben</h2>
-      {single ? <button className="link-btn" onClick={() => setSingle(false)}>Alle Aufgaben anzeigen</button> : <>
-      <p>Wähle eine Aufgabe für eine Stunde. Beginne mit der Vorübung. Schreibe dann eine eigene Java-Methode für das Original und teste sie auch mit einem Grenzfall. Für die Abgabe auf der jeweiligen Plattform brauchst du ein Konto.</p>
-      <div className="wb-downloads">
-        <a download="StudyOS-Java-Training.zip" href="./lernen/Java-Training.zip">Java-Dateien und Tests · ZIP</a>
-        <a download="Java-Training.pdf" href="./lernen/Java-Training.pdf">Arbeitsblatt · PDF</a>
-      </div>
+      {single ? <button className="link-btn" onClick={() => setSingle(false)}>Alle Aufgaben anzeigen</button> :
+      <p>Wähle eine Aufgabe für eine Stunde. Beginne mit der Vorübung. Schreibe dann eine eigene Java-Methode für das Original und teste sie auch mit einem Grenzfall. Für die Abgabe auf der jeweiligen Plattform brauchst du ein Konto.</p>}
+      {!single && downloads}
       <details>
-        <summary>In IntelliJ starten</summary>
+        <summary>{single ? "Übungsdateien und IntelliJ" : "In IntelliJ starten"}</summary>
+        {single && downloads}
         <p>Entpacke das ZIP und öffne JavaTraining.java mit Java 17 oder neuer. Starte main. Acht offene Methoden sind am Anfang richtig. Ersetze bei der ersten Methode die Zeile mit throw und starte main erneut. Die Lösungen stehen in JavaTrainingLoesungen.java.</p>
       </details>
-      <div className="wb-choices">
-        {groups.map(([name,from,to],i) =>
-          <button key={name} onClick={() => switchGroup(i)} aria-pressed={!searching && i === active}>
-            {name} · {javaTasks.slice(from,to).filter(t => solved.includes(t.url)).length}/{to-from}
-          </button>)}
-      </div>
-      <label className="wb-search">Alle 22 Aufgaben durchsuchen
-        <input type="search" className="field" placeholder="Name, Thema oder Plattform" value={query} onChange={e => setQuery(e.target.value)} />
-      </label>
-      <div className="study-pills" role="group" aria-label="Java-Fortschritt filtern">
-        <button aria-pressed={filter === "open"} onClick={() => setFilter(filter === "open" ? "all" : "open")}>Noch offen</button>
-        <button aria-pressed={filter === "ready"} onClick={() => setFilter(filter === "ready" ? "all" : "ready")}>Vorübung geschafft, Original offen</button>
-      </div>
-      {searching ? <p>{order.length} Treffer in allen Gruppen · <button className="link-btn" onClick={() => switchGroup(active)}>Zurücksetzen</button></p> : <p>{tip}</p>}
-      {!searching && active === 1 && <button className="link-btn" onClick={() => open("rekursion")}>Zum Lernheft über Wegsuche</button>}
+      {!single && <>
+        <div className="wb-choices">
+          {groups.map(([name,from,to],i) =>
+            <button key={name} onClick={() => switchGroup(i)} aria-pressed={!searching && i === active}>
+              {name} · {javaTasks.slice(from,to).filter(t => solved.includes(t.url)).length}/{to-from}
+            </button>)}
+        </div>
+        <label className="wb-search">Alle 22 Aufgaben durchsuchen
+          <input type="search" className="field" placeholder="Name, Thema oder Plattform" value={query} onChange={e => setQuery(e.target.value)} />
+        </label>
+        <div className="study-pills" role="group" aria-label="Java-Fortschritt filtern">
+          <button aria-pressed={filter === "open"} onClick={() => setFilter(filter === "open" ? "all" : "open")}>Noch offen</button>
+          <button aria-pressed={filter === "ready"} onClick={() => setFilter(filter === "ready" ? "all" : "ready")}>Vorübung geschafft, Original offen</button>
+        </div>
+        {searching ? <p>{order.length} Treffer in allen Gruppen · <button className="link-btn" onClick={() => switchGroup(active)}>Zurücksetzen</button></p> : <p>{tip}</p>}
+        {!searching && active === 1 && <button className="link-btn" onClick={() => open("rekursion")}>Zum Lernheft über Wegsuche</button>}
       </>}
       <p className="wb-label" role="status">{practiced.length} von {javaTasks.length} Vorübungen erledigt · {solved.length} von {javaTasks.length} Originalaufgaben gelöst · {temporary ? "Speichern fehlgeschlagen, nur vorübergehend verfügbar" : "auf diesem Gerät im aktuellen Browser"}</p>
     </Card>

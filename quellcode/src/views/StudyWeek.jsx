@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { WD, WD_LONG } from "../lib/constants.js";
-import { fmtMin, fmtShort, iso, nowHM, wdIdx } from "../lib/util.js";
+import { fmtMin, fmt, iso, nowHM, wdIdx } from "../lib/util.js";
 import { isReserve, minutesOf, missed, studyWeek } from "../lib/agenda.js";
 import { blockDone } from "../lib/blocks.js";
 import { shortName } from "../lib/modules.js";
@@ -68,15 +68,14 @@ export function StudyWeek({ db, days }) {
       </div>
       <div className="study-bars" role="group" aria-label="Lernzeit pro Tag in Minuten">
         {daily.map(d => <button key={d.date} aria-pressed={picked === d.date} aria-current={d.date === today ? "date" : undefined}
-          aria-label={fmtShort(d.date) + " · " + fmtMin(d.open) + " offen · " + fmtMin(d.finished) + " erledigt · " + fmtMin(d.reserve) + " Reserve"}
           onClick={() => setPicked(picked === d.date ? "" : d.date)}>
-          <span>{d.total || "–"}</span>
+          <b>{WD[wdIdx(d.date)]}</b>
           <span className="study-stack" aria-hidden="true">
             <i className="study-finished" style={{ height:d.finished/peak*100+"%" }} />
             <i className="study-pending" style={{ height:d.open/peak*100+"%" }} />
             <i className="study-buffer" style={{ height:d.reserve/peak*100+"%" }} />
           </span>
-          <b>{WD[wdIdx(d.date)]}</b>
+          <span>{d.total}<span className="sr-only"> Minuten · {fmt(d.date)} · {fmtMin(d.open)} offen · {fmtMin(d.finished)} erledigt · {fmtMin(d.reserve)} Reserve</span></span>
         </button>)}
       </div>
       <div className="study-key">
