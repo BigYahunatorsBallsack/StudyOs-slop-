@@ -176,10 +176,15 @@ test('Wiederherstellungspunkt auf dem Gerät erstellen und zurückspielen', asyn
 });
 
 test('Kalender exportieren: Abgaben und Prüfungen als .ics, Lehrveranstaltungen nur auf Wunsch', async ({ page }) => {
+  // 23.12. reguläre Übung, 24.12. erster Tag der Weihnachtspause.
+  await page.clock.setFixedTime(new Date('2026-12-22T10:00:00+01:00'));
   await start(page, (day) => ({
     homework: [{ id: 'h1', moduleId: 'ds', title: 'Blatt 7', due: day(4), dueTime: '23:59', status: 'ausgegeben' }, { id: 'h2', moduleId: 'ds', title: 'Schon abgegeben', due: day(5), status: 'abgegeben' }],
     exams: [{ id: 'x1', moduleId: 'ds', date: day(30), time: '09:00', kind: 'Klausur', room: 'MW 2001' }],
-    sessions: [{ id: 's1', moduleId: 'ds', type: 'Übung', date: day(1), start: '14:00', end: '16:00', room: 'MI 00.08' }],
+    sessions: [
+      { id: 's1', moduleId: 'ds', type: 'Übung', date: day(1), start: '14:00', end: '16:00', room: 'MI 00.08' },
+      { id: 's2', moduleId: 'ds', type: 'Übung', date: day(2), start: '14:00', end: '16:00', room: 'MI 00.09' },
+    ],
   }));
   await openData(page, 'Kalender');
   const card = page.locator('section', { has: page.getByRole('heading', { name: 'Kalender exportieren' }) });
@@ -201,6 +206,7 @@ test('Kalender exportieren: Abgaben und Prüfungen als .ics, Lehrveranstaltungen
   await card.getByLabel('Offene Hausaufgaben und Abgaben').uncheck();
   text = await ics();
   expect(text).toContain('MI 00.08');
+  expect(text).not.toContain('MI 00.09');
   expect(text).not.toContain('Blatt 7');
 
   // Nichts gewählt: Knopf aus
