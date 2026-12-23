@@ -1,4 +1,26 @@
-# StudyOS 3.2 · Lernplanung
+# StudyOS 3.3 · Lernplanung
+
+## Die Lernwoche im Blick
+
+Tippe unter **Heute** auf deine offene Lernzeit oder wähle **Woche → Lernplan**. Die Ansicht erscheint, sobald es Lernblöcke oder Lernfenster gibt. Über die Suche kannst du jederzeit **Lernwoche öffnen** auswählen und den ersten Block anlegen.
+
+Die Zahlen an den Balken geben die geplanten Minuten ohne Reserve an. Die Farben teilen sie in erledigte und offene Zeit auf. Schraffierte Abschnitte zeigen zusätzliche Reserve. Die Anzeige folgt den Häkchen der Blöcke. Der Timer und deine eingetragenen Lernzeiten bleiben davon unabhängig.
+
+Wähle ein Modul für die gesamte Wochenansicht. Ein Klick auf einen Balken filtert die Liste darunter nach Tag. Klicke den Tag erneut an, um die ganze Woche zu sehen. **Offen** enthält auch verpasste Blöcke. **Alle** zeigt zusätzlich erledigte Blöcke und Reserven. Dort kannst du ein Häkchen wieder entfernen.
+
+## Verpasstes nachholen
+
+1. Wähle **Verpasst** und dann beim gewünschten Block **Nachholen**.
+2. StudyOS sucht in deinen Lernfenstern der nächsten 14 Tage bis zu drei Alternativen für dieselbe Dauer. Es lässt 15 Minuten Abstand zu belegten Zeiten und prüft bei verknüpften Hausaufgaben die Abgabefrist. Wenn es keinen Vorschlag gibt, kannst du Datum und Zeit selbst eintragen.
+3. Überprüfe den Termin und wähle **Speichern**. Dabei wird der bestehende Block verschoben. **Abbrechen** lässt ihn unverändert.
+
+## Material finden
+
+Mit der Lupe oder **Strg + K** findest du Blöcke, Lernhefte, einzelne Theorieteile und Java-Aufgaben. Probiere „ReadB“ oder „Message Route“. Mit den Pfeiltasten wechselst du zwischen Treffern, mit der Eingabetaste öffnest du den ausgewählten Treffer.
+
+Unter **Lernen → Lernhefte** kannst du nach Fach und nach fälligen Wiederholungen filtern. Die Suche im Java-Training umfasst alle 22 Aufgaben. Der Filter **Vorübung geschafft, Original offen** zeigt dir, wo du direkt mit der Originalaufgabe weitermachen kannst.
+
+## Automatische Planung
 
 Unter **Heute → Lerncoach** stehen der Tagesabschluss, Wissenscheck, das Lernprofil und der Austausch bereit. Mit Lernfenstern kannst du **Lernblöcke automatisch eintragen** im Lernprofil oder unter **Woche** aktivieren. Beim Öffnen nach dem ersten Abgleich, bei Änderungen und zum Tageswechsel plant die App heute und die nächsten sechs Tage. Die Blöcke werden wie eigene Einträge synchronisiert. Die App muss dafür geöffnet sein. Bearbeitete, laufende und erledigte Blöcke bleiben erhalten. Gelöschte Zeitplätze werden über die Löschmarkierungen des Geräteabgleichs übersprungen. Beim Ausschalten bleiben die bisherigen Einträge stehen.
 
