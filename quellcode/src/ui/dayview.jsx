@@ -1,6 +1,7 @@
 /* Bausteine für „Heute“: Zeitstrahl, Morgen-Vorschau, Fokus auf einen Eintrag, Restzeit in der Kopfzeile */
 import React, { useEffect, useState } from "react";
 import { dueInfo } from "../lib/data.js";
+import { MaterialLink } from "./StudyActions.jsx";
 import { FOCUS_EVENT, gapText, getFocus, liveSession, nextGap, resolveFocus, setFocus } from "../lib/dayview.js";
 import { blockDone, toMin } from "../lib/blocks.js";
 import { shortName } from "../lib/modules.js";
@@ -43,6 +44,7 @@ export function FocusView({ db, kind, item }) {
       <div className="hero-actions">
         <button className="btn btn-solid" onClick={() => focusTimer(db, kind, item)}>Timer starten</button>
         <button className="btn" onClick={(e) => { burst(e.currentTarget); end(); check(); }}>{doneLabel}</button>
+        {kind === "block" && <MaterialLink db={db} block={item} className="btn" />}
         <button className="btn" onClick={end}>Fokus beenden</button>
       </div>
     </section>

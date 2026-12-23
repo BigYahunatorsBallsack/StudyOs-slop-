@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { norm } from "../lib/quickadd.js";
 import { Card } from "../ui/primitives.jsx";
 import { Select } from "../ui/select.jsx";
 import { fmtShort, iso } from "../lib/util.js";
@@ -23,21 +24,19 @@ function readPlace() {
   return null;
 }
 
-function matches(book, query) {
-  const searchable = [book.subject, book.title, book.goal, ...book.opening,
-    ...book.lessons.flatMap(l => [l.title, ...l.body]), ...book.tasks.map(t => t[0])].join(" ").toLowerCase();
-  return query.toLowerCase().trim().split(/\s+/).every(word => searchable.includes(word));
-}
+const searchText = new Map(books.map(book => [book.id, norm([book.subject, book.title, book.goal, ...book.opening,
+    ...book.lessons.flatMap(l => [l.title, ...l.body]), ...book.tasks.map(t => t[0])].join(" "))]));
 
 export function Workbooks({ db }) {
   const [place, setPlace] = useState(readPlace);
   const [error, setError] = useState(false);
   const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState("");
   const saved = books.find(b => b.id === place?.id);
   const request = db.workbook;
   const block = request?.block;
   const data = db.data;
-  const exercise = javaTaskIndex(block?.title,javaTasks);
+  const exercise = javaTasks[request?.exercise] ? request.exercise : javaTaskIndex(block?.title,javaTasks);
   const book = books.find(b => b.id === request?.id) || (block && fromBlock(data, books, block));
   const subject = subjectOf(db.mod(block?.moduleId));
   const modules = data.modules.filter(m => !m.archived);
@@ -51,7 +50,7 @@ export function Workbooks({ db }) {
   const java = request?.id === "java" || exercise >= 0 || block?.title?.startsWith("Java-Training · ");
   useEffect(() => {
     if (requested) target.current?.scrollIntoView({ block: "start" });
-  }, [requested, book, step, java, exercise]);
+  }, [requested, book, step, index, java, exercise]);
   const choose = (b, phase = 0, part = 0) => db.setWorkbook({ id: b.id, moduleId: block?.moduleId || request?.moduleId, step: phase, index: part });
   function togglePlace() {
     const next = marked ? null : { id: book.id, step, index };
@@ -62,10 +61,18 @@ export function Workbooks({ db }) {
       setError(false);
     } catch { setError(true); }
   }
-  const visible = book ? [] : books.filter(b => matches(b, query))
+  const terms = norm(query).trim().split(/\s+/);
+  const catalog = book || java ? [] : books.map(b => {
+    const dates = modules.filter(m => subjectOf(m) === b.subject).map(m => topicFor(data,b,m.id)?.practice?.due).filter(Boolean);
+    return { ...b, due:dates.sort()[0] };
+  });
+  const due = b => b.due && b.due <= iso();
+  const dueCount = catalog.filter(due).length;
+  const visible = catalog.filter(b => (!filter || (filter === "due" ? due(b) : b.subject === filter)) &&
+    terms.every(word => searchText.get(b.id).includes(word)))
     .sort((a,b) => Number(b.subject === subject) - Number(a.subject === subject));
   return <div ref={target} className="workbooks space-y-4">
-    {java ? <JavaPractice key={exercise} db={db} exercise={exercise} preferred={block?.moduleId} open={id => db.setWorkbook({ id })} /> : !book ? <Card title="Lernhefte · je 2 × 60 Minuten">
+    {java ? <JavaPractice key={exercise} planned={!!block} db={db} exercise={exercise} preferred={block?.moduleId} open={id => db.setWorkbook({ id })} /> : !book ? <Card title="Lernhefte · je 2 × 60 Minuten">
       <p>Beginne mit Einstieg, Theorie und Beispiel. Nutze die zweite Stunde zum Üben, Vergleichen und Testen. Du kannst direkt zu jedem Abschnitt springen.</p>
       <div className="wb-downloads">
         <a href="./lernen/Band-1.pdf" download="StudyOS-Lernhefte-Band-1.pdf">Band 1 · PDF</a>
@@ -83,11 +90,14 @@ export function Workbooks({ db }) {
       <label className="wb-search">Lernhefte durchsuchen
         <input type="search" className="field" placeholder="Fach oder Thema, etwa DS oder ReadB" value={query} onChange={e => setQuery(e.target.value)} />
       </label>
-      {query && <button className="link-btn" onClick={() => setQuery("")}>Suche löschen</button>}
+      <div className="study-pills" role="group" aria-label="Lernhefte filtern">
+        {[["","Alle"],["DS","DS"],["ERA","ERA"],["EIDIP","EIDIP"],...(dueCount || filter === "due" ? [["due","Fällig "+dueCount]] : [])]
+          .map(([key,title]) => <button key={key} aria-pressed={key === filter} onClick={() => setFilter(key)}>{title}</button>)}
+      </div>
+      {(query || filter) && <button className="link-btn" onClick={() => {setQuery(""); setFilter("");}}>Suche löschen</button>}
       <p className="wb-label" role="status">{visible.length ? visible.length + " von " + books.length + " Heften" : "Kein Treffer. Probiere einen anderen Begriff."}{subject && " · Lernblock " + subject}</p>
       {visible.map(b => {
-        const results = modules.filter(m => subjectOf(m) === b.subject).map(m => topicFor(data,b,m.id)?.practice).filter(Boolean);
-        const due = results.map(p => p.due).filter(Boolean).sort()[0];
+        const due = b.due;
         return <button key={b.id} className="wb-entry" onClick={() => choose(b)}>
           <span className="wb-label">{b.subject} · {due ? (due <= iso() ? "Wiederholung fällig" : "Wiederholen am " + fmtShort(due)) : "4 Lektionen · 3 Aufgaben"}</span>
           <strong>{b.title}</strong><span>{b.goal}</span>

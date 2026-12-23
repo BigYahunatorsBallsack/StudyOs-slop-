@@ -3,7 +3,7 @@ Dazu als Hinweis (ohne Fehler): Klassen mit Regel in den CSS-Dateien, die im Que
 import re, glob, sys
 
 root = sys.argv[1]
-css = ''.join(open(f'{root}/src/{f}', encoding='utf-8').read() for f in ('style.css', 'design.css', 'retro.css', 'workbooks.css'))
+css = ''.join(open(f'{root}/src/{f}', encoding='utf-8').read() for f in ('style.css', 'design.css', 'retro.css', 'workbooks.css', 'agenda.css'))
 own = set(re.findall(r'\.([a-zA-Z][\w-]*)', css))
 # Klassen, die per <style> in App.jsx definiert werden
 app = open(f'{root}/src/App.jsx', encoding='utf-8').read()

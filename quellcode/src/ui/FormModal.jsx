@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { FreeTimes } from "./StudyActions.jsx";
 import { WD } from "../lib/constants.js";
 import { PALETTE } from "../lib/constants.js";
 import { formDef } from "../lib/forms.js";
@@ -178,6 +179,8 @@ export function FormModal({ form, data, db, onSave, onDelete, onDeleteSeries, on
               );
             })}
           </div>
+          {form.kind === "block" && <FreeTimes data={data} initial={form.initial} draft={vals}
+            choose={slot => setVals(v => ({ ...v, ...slot }))} />}
           {db && !form.isNew && (form.kind === "homework" || form.kind === "note") && <Attachments db={db} coll={form.kind === "note" ? "notes" : "homework"} itemId={form.initial.id} />}
           {db && form.isNew && (form.kind === "homework" || form.kind === "note") && <p className="mt-3 text-[11px] text-slate-500">Dateien (z. B. das Übungsblatt als PDF) kannst du nach dem Speichern anhängen.</p>}
           {fileColl && <p className="mt-2 text-[11px] text-slate-500" role="status">{pasteMsg || "Bilder einfügen: Strg+V oder hineinziehen."}</p>}

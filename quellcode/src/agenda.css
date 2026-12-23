@@ -1,0 +1,81 @@
+/* Lernplan. Die Höhe der Balken vergleicht Minuten, die Häkchen zählen Blöcke.
+   Die Reserve hat eine eigene Schraffur und erhöht nie das Tagesziel. */
+.study-week { display: grid; gap: .9rem; grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; }
+.study-week .surface { display: grid; gap: .7rem; grid-template-columns: minmax(0, 1fr); }
+.study-head, .study-score, .study-today > span { display: flex; align-items: baseline; flex-wrap: wrap; gap: .25rem .5rem; justify-content: space-between; }
+.study-score { font-size: .88rem; justify-content: flex-start; align-items: center; }
+.study-score strong { font: 2rem/1 var(--font-num); color: var(--ink); }
+.study-score span { margin-left: auto; font-size: .78rem; color: var(--text-2); }
+.study-bars { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: .25rem; }
+.study-bars button { display: grid; justify-items: center; gap: .35rem; padding: .5rem 0; min-width: 0; background: var(--surface-2); font-size: .8rem; }
+.study-bars button > span:first-child { font: 1.16rem/1 var(--font-num); }
+.study-bars button[aria-current] b { color: var(--accent-text); text-decoration: underline; text-underline-offset: .15em; }
+.study-bars button[aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--ink); background: var(--surface-3); }
+.study-stack { display: flex; flex-direction: column-reverse; width: min(58%,2.2rem); height: 4.25rem; background: var(--line); }
+.study-pending { background: var(--ink); }
+.study-finished, .study-track i { background: var(--ok); }
+.study-buffer { background: repeating-linear-gradient(135deg, var(--faint) 0 2px, var(--surface-3) 2px 4px); }
+.study-key, .study-pills, .study-actions { display: flex; flex-wrap: wrap; gap: .42rem .8rem; }
+.study-key, .study-caption, .study-empty, .study-times p { font-size: .78rem; line-height: 1.55; color: var(--muted); }
+.study-key span { display: inline-flex; align-items: center; gap: .35rem; }
+.study-key i { width: .68rem; height: .68rem; }
+.study-pills { gap: .4rem; }
+.study-pills button { min-height: 2.45rem; padding: .4rem .65rem; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line-strong); font-weight: 700; font-size: .8rem; }
+.study-pills button[aria-pressed=true] { background: var(--ink); color: var(--on-ink); }
+.study-day { margin-top: .2rem; }
+.study-day .study-head { font-size: .86rem; padding: .3rem 0; }
+.study-day h3 { font-weight: 700; }
+.study-day .study-head span { color: var(--muted); }
+.study-row { display: grid; grid-template-columns: auto minmax(0,1fr); gap: .25rem; margin-top: .45rem; padding: .6rem .65rem .6rem .15rem; background: var(--surface); border-left: .25rem solid var(--mod); }
+.study-check { display: grid; align-self: start; place-items: center; width: 2.75rem; height: 2.75rem; }
+.study-check span { width: 1.45rem; height: 1.45rem; border: 2px solid var(--muted); font-weight: 700; line-height: 1.2; }
+.study-check[aria-pressed=true] span { background: var(--ok); border-color: var(--ok); color: var(--bg); }
+.study-edit { display: grid; gap: .2rem; width: 100%; text-align: left; font-size: .93rem; line-height: 1.5; }
+.study-meta { color: var(--muted); font-size: .8rem; }
+.study-meta b { color: var(--text-2); }
+.study-meta em { color: var(--warn-text); font-style: normal; }
+.study-actions { gap: .25rem 1rem; margin-top: .2rem; }
+.study-actions button, .study-empty button { min-height: 2.2rem; font-size: .82rem; }
+.study-times { margin-top: .75rem; padding: .65rem; background: var(--surface-2); }
+.study-times summary { cursor: pointer; color: var(--ink); font-size: .9rem; font-weight: 700; }
+.study-times p { margin: .5rem 0; }
+.study-today { display: grid; gap: .42rem; text-align: left; width: 100%; margin-top: .7rem; padding: .8rem; background: var(--surface); border: 1px solid var(--line-strong); color: var(--muted); font-size: .79rem; }
+.study-today b { color: var(--text); font-size: .9rem; }
+.study-today strong { color: var(--ink); }
+.study-today .study-track { display: block; height: .38rem; background: var(--surface-3); }
+.study-track i { display: block; height: 100%; }
+@media (hover: hover) {
+  .study-bars button:hover, .study-pills button[aria-pressed=false]:hover, .study-row:hover { background-color: var(--surface-3); }
+  .study-today:hover { border-color: var(--ink); }
+}
+@media (min-width: 720px) {
+  .study-row > div { display: flex; align-items: center; gap: .8rem; }
+  .study-actions { flex-shrink: 0; max-width: 45%; justify-content: flex-end; }
+  .study-stack { height: 5.5rem; }
+}
+/* Schmale Displays: Kalenderansichten zusammenhalten. */
+@media (max-width: 520px) {
+  :root[data-theme] .study-calendar > div > .seg[aria-label="Ansicht"] { width: 100%; gap: .32rem; }
+  :root[data-theme] .study-calendar .seg[aria-label="Ansicht"] .seg-item { flex: 1 0 auto; padding: .5rem .15rem; min-height: 2.45rem; font-size: clamp(.62rem,2.95vw,.74rem); }
+  .study-week .surface { gap: .5rem; padding: .8rem; }
+  .study-week .study-pills { display: grid; grid-template-columns: repeat(4,auto); gap: .25rem; }
+  .study-week .study-pills button { padding: .35rem .2rem; font-size: clamp(.7rem,3vw,.82rem); }
+  .study-score span, .study-caption { font-size: .73rem; }
+  .study-bars button { padding: .35rem 0; gap: .2rem; }
+  .study-stack { height: 3.25rem; }
+  .study-row .study-actions { gap: .15rem .65rem; }
+}
+.study-day .study-head, .study-week .study-pills, .study-minis { background: var(--bg); }
+.study-day .study-head { padding-inline: .3rem; }
+.study-week button, .study-times button, .study-today { scroll-margin-block: 5rem 7rem; }
+.study-result { color: var(--ink); overflow-wrap: anywhere; }
+.workbooks .study-pills { margin: .55rem 0; }
+#search-results { max-height: 55vh; max-height: 55dvh; overflow-y: auto; overscroll-behavior: contain; }
+.study-title .page-title { white-space: nowrap; }
+.study-title .page-sub { font-size: .75rem; }
+.study-block-title { overflow-wrap: anywhere; white-space: normal; }
+@media (max-width: 355px) {
+  :root[data-theme] .study-title .page-title { font-size: 1.4rem; }
+  .study-key, .study-caption, .study-score span { font-size: .7rem; }
+  .study-key { column-gap: .55rem; }
+}

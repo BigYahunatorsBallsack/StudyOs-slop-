@@ -2,6 +2,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from "react";
 import { DONE_HW, WD, WD_LONG } from "../lib/constants.js";
 import { addDays, byTime, fmt, fmtShort, isHeld, iso, nowHM, sum, uid, wdIdx, weekStart } from "../lib/util.js";
 import { BlockRow, HomeworkRow, SessionRow } from "../ui/rows.jsx";
+import { StudyWeek } from "./StudyWeek.jsx";
 import { Tabs } from "../ui/primitives.jsx";
 import { SelectToggle } from "../ui/selection.jsx";
 import { isActive } from "../lib/data.js";
@@ -49,16 +50,17 @@ export function WeekView({ db: source, compact = false }) {
     sessions: showPlan ? source.data.sessions.filter(s => !flexible(s,source.data.settings)) : source.data.sessions } };
   const { data } = db, t = iso();
   const [ws, setWs] = useState(weekStart(t));
-  const [mode, setMode] = useState(() => { try { return localStorage.getItem("studyos-week-mode") || "raster"; } catch { return "raster"; } });
-  useEffect(() => { try { localStorage.setItem("studyos-week-mode", mode); } catch {} }, [mode]);
+  const { weekMode: mode, setWeekMode: setMode } = db;
   const [month, setMonth] = useState(t.slice(0, 7));
-  const days = Array.from({ length: 7 }, (_, i) => addDays(ws, i));
+  const days = React.useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(ws, i)), [ws]);
   const we = days[6];
   const weekSes = data.sessions.filter((s) => s.date >= ws && s.date <= we);
   const heldWeek = weekSes.filter((s) => isHeld(s) && isActive(s));
   const reviewed = heldWeek.filter((s) => s.reviewed).length;
   /* neben „Heute“ (breiter Bildschirm) nur Raster und Liste, ohne Lernblock-Vorschläge */
-  const view = compact && (mode === "monat" || mode === "tag") ? "raster" : mode;
+  const view = compact && !["raster", "liste"].includes(mode) ? "raster" : mode;
+  const isPlan = view === "plan";
+  const hasPlan = !compact && (isPlan || !!data.blocks?.length || data.settings.studyWindows?.some(Boolean));
   const isMonth = view === "monat", isDay = view === "tag";
   /* Tagesansicht: ein Tag groß; die Woche (ws) folgt dem Tag */
   const [day, setDay] = useState(t);
@@ -79,16 +81,16 @@ export function WeekView({ db: source, compact = false }) {
   /* Wochensumme: Stunden Termine (ohne ausgefallene), gelernt, fällige Abgaben */
   const wsum = weekSummary(data, days), sumParts = weekSummaryText(wsum);
 
-  const planned = isMonth ? "" : plannedTime(data.blocks,isDay ? [day] : days);
+  const planned = isMonth || isPlan ? "" : plannedTime(data.blocks,isDay ? [day] : days);
   return (
-    <div className="space-y-4">
+    <div className={hasPlan ? "space-y-4 study-calendar" : "space-y-4"}>
       {!compact && <PullRefresh db={db} />}
       {/* Passt das längste Wort des Titels („Donnerstag,“, „vorlesungsfrei“) nicht neben die Knöpfe, rutschen die Knöpfe
           in die nächste Zeile, statt über den Rand zu ragen (schmale Handys) */}
       <div className="flex flex-wrap items-end justify-between gap-2">
-        <div className="week-head-title">
-          <H className={compact ? "section-title" : "page-title"}>{isMonth ? monthName(month) : isDay ? `${WD_LONG[wdIdx(day)]}, ${fmt(day).slice(0, 6)}` : <>{kw}{sem && <span className="sem-week"> · {sem}</span>}</>}</H>
-          {!isMonth && <p className="page-sub">{isDay ? `${kw}${sem ? ` · ${sem}` : ""}${day === t ? ", heute" : ""}` : `${fmt(ws)} bis ${fmt(we)}${heldWeek.length ? `, ${reviewed} von ${heldWeek.length} nachbereitet` : ""}`}</p>}
+        <div className={isPlan ? "week-head-title study-title" : "week-head-title"}>
+          <H className={compact ? "section-title" : "page-title"}>{isPlan ? kw : isMonth ? monthName(month) : isDay ? `${WD_LONG[wdIdx(day)]}, ${fmt(day).slice(0, 6)}` : <>{kw}{sem && <span className="sem-week"> · {sem}</span>}</>}</H>
+          {!isMonth && <p className="page-sub">{isPlan ? `${fmt(ws).slice(0,6)}–${fmt(we).slice(0,6)}` : isDay ? `${kw}${sem ? ` · ${sem}` : ""}${day === t ? ", heute" : ""}` : `${fmt(ws)} bis ${fmt(we)}${heldWeek.length ? `, ${reviewed} von ${heldWeek.length} nachbereitet` : ""}`}</p>}
         </div>
         <div className="ml-auto flex gap-1">
           <button className="btn btn-ghost btn-icon" onClick={() => shift(-1)} aria-label={isMonth ? "Vorheriger Monat" : isDay ? "Vorheriger Tag" : "Vorherige Woche"}><span aria-hidden="true" className="block w-4 text-center">‹</span></button>
@@ -96,15 +98,15 @@ export function WeekView({ db: source, compact = false }) {
           <button className="btn btn-ghost btn-icon" onClick={() => shift(1)} aria-label={isMonth ? "Nächster Monat" : isDay ? "Nächster Tag" : "Nächste Woche"}><span aria-hidden="true" className="block w-4 text-center">›</span></button>
         </div>
       </div>
-      {!isMonth && !isDay && sumParts.length > 0 && <p className="week-sum font-num">{sumParts.map((x, i) => <span key={i}>{x}</span>)}</p>}
+      {!isMonth && !isDay && !isPlan && sumParts.length > 0 && <p className="week-sum font-num">{sumParts.map((x, i) => <span key={i}>{x}</span>)}</p>}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Tabs items={compact ? [["raster", "Raster"], ["liste", "Liste"]] : [["raster", "Raster"], ["tag", "Tag"], ["liste", "Liste"], ["monat", "Monat"]]} value={view} onChange={pickMode} label="Ansicht" />
-        {!isMonth && <SelectToggle db={db} kind="session" ids={(isDay ? weekSes.filter((s) => s.date === day) : weekSes).map((s) => s.id)} />}
+        <Tabs items={compact ? [["raster", "Raster"], ["liste", "Liste"]] : [["raster", "Raster"], ["tag", "Tag"], ["liste", "Liste"], ["monat", "Monat"], ...(hasPlan ? [["plan", "Lernplan"]] : [])]} value={view} onChange={pickMode} label="Ansicht" />
+        {!isMonth && !isPlan && <SelectToggle db={db} kind="session" ids={(isDay ? weekSes.filter((s) => s.date === day) : weekSes).map((s) => s.id)} />}
       </div>
       {planned && <p className="week-sum font-num" aria-label="Geplante Lernzeit">{planned}</p>}
-      {!compact && data.settings.flexibleClasses && <label className="coach-check text-sm"><input type="checkbox" checked={originals} onChange={e => setOriginals(e.target.checked)} /> Flexible Uni-Termine einblenden</label>}
-      {!compact && !isMonth && <BlockSuggestions db={source} days={isDay ? [day] : days} />}
-      {isMonth ? <><SemesterBar data={data} onPick={openWeek} /><MonthGrid db={db} month={month} onPick={openWeek} /></>
+      {!compact && !isPlan && data.settings.flexibleClasses && <label className="coach-check text-sm"><input type="checkbox" checked={originals} onChange={e => setOriginals(e.target.checked)} /> Flexible Uni-Termine einblenden</label>}
+      {!compact && !isMonth && !isPlan && <BlockSuggestions db={source} days={isDay ? [day] : days} />}
+      {isPlan ? <StudyWeek key={ws} db={source} days={days} /> : isMonth ? <><SemesterBar data={data} onPick={openWeek} /><MonthGrid db={db} month={month} onPick={openWeek} /></>
         : isDay ? <DaySwipe onShift={(n) => goDay(addDays(day, n))}><WeekGrid db={db} days={[day]} weekSes={weekSes.filter((s) => s.date === day)} single /></DaySwipe>
         : view === "raster" ? <WeekGrid db={db} days={days} weekSes={weekSes} wsum={wsum} /> : <WeekList db={db} days={days} weekSes={weekSes} wsum={wsum} />}
     </div>

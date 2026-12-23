@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { norm } from "../lib/quickadd.js";
 import { Card } from "../ui/primitives.jsx";
 import { PlanLesson } from "./PlanLesson.jsx";
 import { subjectOf } from "../lib/workbooks.js";
@@ -21,7 +22,7 @@ function loadSolved(storageKey) {
   return [];
 }
 
-export function JavaPractice({ open, db, exercise, preferred }) {
+export function JavaPractice({ open, db, exercise, preferred, planned }) {
   const modules = db.data.modules.filter(m => !m.archived && subjectOf(m) === "EIDIP");
   const moduleId = modules.find(m => m.id === preferred)?.id || modules[0]?.id;
   const [solved, setSolved] = useState(() => loadSolved(key));
@@ -32,8 +33,21 @@ export function JavaPractice({ open, db, exercise, preferred }) {
   });
   const [temporary, setTemporary] = useState(false);
   const [, start, end, tip] = groups[active];
-  const order = javaTasks.map((_,i) => i).slice(start,end);
-  if (order.includes(exercise)) order.unshift(...order.splice(order.indexOf(exercise),1));
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState("all");
+  const [single, setSingle] = useState(exercise >= 0);
+  const words = norm(query).split(/\s+/).filter(Boolean);
+  const searching = words.length || filter !== "all";
+  const order = single ? [exercise] : javaTasks.map((_,i) => i).filter(i => {
+    if (!searching) return i >= start && i < end;
+    const t = javaTasks[i];
+    const text = norm([t.name, t.topic, t.q, t.url.includes("cses.fi") ? "CSES" : "USACO"].join(" "));
+    if (!words.every(word => text.includes(word))) return false;
+    if (filter === "open") return !solved.includes(t.url);
+    if (filter === "ready") return practiced.includes(t.url) && !solved.includes(t.url);
+    return true;
+  });
+  const switchGroup = i => { setActive(i); setQuery(""); setFilter("all"); setSingle(false); };
   function toggle(url,warm = false) {
     const list = warm ? practiced : solved;
     const next = list.includes(url) ? list.filter(item => item !== url) : [...list,url];
@@ -47,6 +61,7 @@ export function JavaPractice({ open, db, exercise, preferred }) {
     <Card>
       <button className="link-btn" onClick={() => open()}>‹ Alle Lernhefte</button>
       <h2 className="section-title">Java-Training · 22 Aufgaben</h2>
+      {single ? <button className="link-btn" onClick={() => setSingle(false)}>Alle Aufgaben anzeigen</button> : <>
       <p>Wähle eine Aufgabe für eine Stunde. Beginne mit der Vorübung. Schreibe dann eine eigene Java-Methode für das Original und teste sie auch mit einem Grenzfall. Für die Abgabe auf der jeweiligen Plattform brauchst du ein Konto.</p>
       <div className="wb-downloads">
         <a download="StudyOS-Java-Training.zip" href="./lernen/Java-Training.zip">Java-Dateien und Tests · ZIP</a>
@@ -58,19 +73,27 @@ export function JavaPractice({ open, db, exercise, preferred }) {
       </details>
       <div className="wb-choices">
         {groups.map(([name,from,to],i) =>
-          <button key={name} onClick={() => setActive(i)} aria-pressed={i === active}>
+          <button key={name} onClick={() => switchGroup(i)} aria-pressed={!searching && i === active}>
             {name} · {javaTasks.slice(from,to).filter(t => solved.includes(t.url)).length}/{to-from}
           </button>)}
       </div>
-      <p>{tip}</p>
-      {active === 1 && <button className="link-btn" onClick={() => open("rekursion")}>Zum Lernheft über Wegsuche</button>}
+      <label className="wb-search">Alle 22 Aufgaben durchsuchen
+        <input type="search" className="field" placeholder="Name, Thema oder Plattform" value={query} onChange={e => setQuery(e.target.value)} />
+      </label>
+      <div className="study-pills" role="group" aria-label="Java-Fortschritt filtern">
+        <button aria-pressed={filter === "open"} onClick={() => setFilter(filter === "open" ? "all" : "open")}>Noch offen</button>
+        <button aria-pressed={filter === "ready"} onClick={() => setFilter(filter === "ready" ? "all" : "ready")}>Vorübung geschafft, Original offen</button>
+      </div>
+      {searching ? <p>{order.length} Treffer in allen Gruppen · <button className="link-btn" onClick={() => switchGroup(active)}>Zurücksetzen</button></p> : <p>{tip}</p>}
+      {!searching && active === 1 && <button className="link-btn" onClick={() => open("rekursion")}>Zum Lernheft über Wegsuche</button>}
+      </>}
       <p className="wb-label" role="status">{practiced.length} von {javaTasks.length} Vorübungen erledigt · {solved.length} von {javaTasks.length} Originalaufgaben gelöst · {temporary ? "Speichern fehlgeschlagen, nur vorübergehend verfügbar" : "auf diesem Gerät im aktuellen Browser"}</p>
     </Card>
     {order.map(i => {
       const t = javaTasks[i];
       const num = String(i+1).padStart(2,"0");
       return <Card key={t.url}>
-      <p className="wb-label">{i === exercise && "Dein Lernblock · "}{num} · {t.topic}</p>
+      <p className="wb-label">{single && planned && "Dein Lernblock · "}{num} · {t.topic}</p>
       <h3>{t.name}</h3>
       <p>{t.q}</p>
       <details><summary>Hinweis</summary><p>{t.hint}</p></details>
@@ -87,7 +110,7 @@ export function JavaPractice({ open, db, exercise, preferred }) {
       </div>
     </Card>;
     })}
-    {active+1 < groups.length && <button className="btn btn-solid" onClick={() => {
+    {!single && !searching && active+1 < groups.length && <button className="btn btn-solid" onClick={() => {
       setActive(active+1);
       document.querySelector(".workbooks")?.scrollIntoView({block:"start"});
     }}>Weiter zu {groups[active+1][0]}</button>}

@@ -2,6 +2,12 @@
 
 ## Unveröffentlicht
 
+## 3.3.0
+- **Lernplan für die Woche** – Tippe unter Heute auf deine offene Lernzeit oder wähle Woche → Lernplan. Die Balken zeigen die Minuten pro Tag. Filtere nach Modul, Wochentag und Status. Reserve zählt separat.
+- **Verpasste Blöcke nachholen** – Unter Verpasst öffnet Nachholen den bestehenden Block. Wähle eine passende freie Zeit aus deinem Lernprofil und speichere die Änderung.
+- **Direkt zum Material** – Öffne geplante Lernhefte und Java-Aufgaben aus dem Tagesplan oder dem Fokus. Die Suche findet auch einzelne Theorieteile und geplante Lernblöcke.
+- **Gezielter üben** – Filtere Hefte nach Fach und fälliger Wiederholung. Im Java-Training findest du gruppenübergreifend die Aufgaben, bei denen du die Vorübung schon geschafft hast und das Original noch offen ist.
+
 ## 3.2.0
 - **Lernhefte** – Fünf Einheiten mit Beispielen, Hinweisen und Lösungen unter Lernen und direkt im Lernblock öffnen.
 - **Wiederholen** – Nach dem Selbsttest einen Versuch speichern. Im Lernprofil übernimmt der Automatikmodus fällige Themen in freie Lernfenster.

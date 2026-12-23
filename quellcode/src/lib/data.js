@@ -220,6 +220,12 @@ export function searchAll(data, q) {
   const soon = ses.filter((x) => x.date >= today).sort(byTime);
   const past = ses.filter((x) => x.date < today).sort((a, b) => (b.date + (b.start || "")).localeCompare(a.date + (a.start || "")));
   [...soon, ...past].slice(0, 5).forEach((x) => out.push({ kind: "session", label: "Termin", item: x, title: `${mod(x.moduleId)?.name || "Termin"} · ${x.type || "Termin"}`, sub: `${fmtShort(x.date)} ${x.start || ""}${x.room ? " · " + x.room : ""}${x.cancelled ? " · fällt aus" : ""}` }));
+  /* Nur wenige passende Blöcke aufführen, auch wenn der Autoplan Titel wiederholt. */
+  const blocks = (data.blocks || []).filter(b => hit("Lernblock", b.title, mod(b.moduleId)?.name, mod(b.moduleId)?.code));
+  const future = b => !b.done && b.date >= today;
+  blocks.sort((a,b) => Number(future(b)) - Number(future(a)) || (future(a) ? byTime(a,b) : byTime(b,a)))
+    .slice(0,4).forEach(b => out.push({ kind:"block", label:"Lernblock", item:b, title:b.title,
+      sub:[fmtShort(b.date), b.start, mod(b.moduleId)?.name, b.done && "erledigt"].filter(Boolean).join(" · ") }));
   /* Anhänge nach Dateinamen; öffnet die Abgabe bzw. Notiz, an der die Datei hängt */
   [["homework", "Hausaufgabe"], ["notes", "Notiz"]].forEach(([coll, what]) => data[coll].forEach((x) => (x.files || []).forEach((f) => terms.every((t) => String(f.name || "").toLowerCase().includes(t)) && out.push({ kind: coll === "notes" ? "note" : "homework", label: "Anhang", item: x, key: "file" + f.id, title: f.name, sub: `${what} ${x.title || ""}`.trim() }))));
   data.logs.forEach((l) => l.note && hit(l.note, l.kind) && out.push({ kind: "log", label: "Lerneinheit", item: l, title: l.note, sub: `${fmt(l.date)} · ${fmtMin(l.minutes)}` }));

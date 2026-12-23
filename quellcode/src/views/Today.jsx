@@ -29,7 +29,9 @@ import { PullRefresh } from "../ui/pull.jsx";
 import { offDay } from "../lib/holidays.js";
 import { describeChange, feedChanges } from "../lib/feed.js";
 import { semesterSwitch } from "../lib/curriculum.js";
-import { blockDone, plannedTime } from "../lib/blocks.js";
+import { isReserve, minutesOf, workload } from "../lib/agenda.js";
+import { MaterialLink } from "../ui/StudyActions.jsx";
+import { blockDone } from "../lib/blocks.js";
 import { DueCrowding, ExamCountdown, RoomLabel } from "../ui/rows.jsx";
 import { UniDatesGroup } from "./UniDates.jsx";
 
@@ -46,6 +48,7 @@ export function Today({ db, onQuick, notice, whatNowOpen = false, setWhatNowOpen
   const openCount = todo.length;
   const prevOpen = useRef(openCount);
   const [cleared, setCleared] = useState(0);
+  const [openOnly, setOpenOnly] = useState(false);
   const [customize, setCustomize] = useState(false);
   const [manual, setManual] = useState(false);
   const focused = useFocusedItem(data);
@@ -81,6 +84,9 @@ export function Today({ db, onQuick, notice, whatNowOpen = false, setWhatNowOpen
   const [nowOpen, setNowOpen] = [whatNowOpen, setWhatNowOpen];
   const blocksToday = (data.blocks || []).filter((b) => b.date === t);
   const plan = [...todays.map((s) => ({ s })), ...blocksToday.map((b) => ({ b, start: b.start }))].sort((a, b) => (a.s || a.b).start.localeCompare((b.s || b.b).start));
+  const summary = workload(blocksToday);
+  const canFilter = blocksToday.some(b => b.done || isReserve(b));
+  const shown = openOnly && canFilter ? plan.filter(x => !x.b || (!x.b.done && !isReserve(x.b))) : plan;
   /* Prüfungen und Wiederholungsprüfungen als Countdown */
   const exams = [
     ...data.exams.filter((e) => e.date >= t && e.result !== "bestanden").map((e) => ({ e, date: e.date, retake: false })),
@@ -127,12 +133,19 @@ export function Today({ db, onQuick, notice, whatNowOpen = false, setWhatNowOpen
       </div>
     ),
     minis: <>
-      <div className="minis mt-3" aria-label="Lernzeit">
+      <div className={blocksToday.length ? "minis mt-3 study-minis" : "minis mt-3"} aria-label="Lernzeit">
         <span><b>{fmtMin(minToday)}</b> heute</span>
         <span><b>{fmtMin(minWeek)}</b>{goalMin ? ` von ${fmtMin(goalMin)}` : ""} diese Woche</span>
         <span className="streak" data-tier={streak >= 30 ? 4 : streak >= 7 ? 3 : streak >= 3 ? 2 : streak >= 1 ? 1 : 0}><i className="streak-flame" aria-hidden="true" /><b>{streak}</b> {streak === 1 ? "Tag" : "Tage"} Serie</span>
       </div>
-      {blocksToday.length > 0 && <p className="page-sub mt-2">Heute · {plannedTime(blocksToday,[t])}</p>}
+      {blocksToday.length > 0 && <button className="study-today" onClick={db.goStudyPlan}>
+        <span><b>Heute · {fmtMin(summary.open)} offen</b><strong>Lernplan ›</strong></span>
+        {summary.count > 0 && <span className="study-track" aria-hidden="true">
+          <i style={{width:summary.finished / (summary.total || 1)*100+"%"}} />
+        </span>}
+        <span>{summary.done}/{summary.count} Lernblöcke erledigt{summary.reserve > 0 && " · " + fmtMin(summary.reserve) + " Reserve"}</span>
+        {summary.video > 0 && <span>{fmtMin(summary.video)} Video + {fmtMin(summary.open-summary.video)} aktiv</span>}
+      </button>}
       {goalMin > 0 && <Bar value={minWeek} max={goalMin} label="Wochenziel Lernzeit" className="mt-2" />}
     </>,
     week: week && <WeekCard db={db} w={week} />,
@@ -152,10 +165,11 @@ export function Today({ db, onQuick, notice, whatNowOpen = false, setWhatNowOpen
       </Group>
     ),
     plan: (
-      <Group id="plan" title="Tagesplan" count={plan.length || undefined}>
-        {plan.length ? (
+      <Group id="plan" title="Tagesplan" count={shown.length || undefined}
+        action={canFilter && <button aria-pressed={openOnly} className="link-btn" onClick={() => setOpenOnly(!openOnly)}>{openOnly ? "Alle anzeigen" : "Nur offene Blöcke"}</button>}>
+        {plan.length && !shown.length ? <p className="page-sub">Keine offenen Lernblöcke mehr.</p> : plan.length ? (
           <ol className="timeline">
-            {plan.map((x) => (x.s ? <TimelineRow key={x.s.id} s={x.s} db={db} /> : <TimelineBlock key={x.b.id} b={x.b} db={db} />))}
+            {shown.map((x) => (x.s ? <TimelineRow key={x.s.id} s={x.s} db={db} /> : <TimelineBlock key={x.b.id} b={x.b} db={db} />))}
           </ol>
         ) : (
           <p className="text-sm text-slate-400">Heute keine Lehrveranstaltungen.{nextDay ? ` Als nächstes: ${db.mod(nextDay.moduleId)?.name || nextDay.type}, ${fmtShort(nextDay.date)} um ${nextDay.start}.` : ""}</p>
@@ -273,18 +287,20 @@ function TimelineRow({ s, db }) {
 function TimelineBlock({ b, db }) {
   const m = db.mod(b.moduleId), now = nowHM();
   const state = b.start <= now && now < b.end ? "live" : b.end <= now ? "past" : "next";
-  const mins = Math.max(5, (Number(b.end.slice(0, 2)) * 60 + Number(b.end.slice(3))) - (Number(b.start.slice(0, 2)) * 60 + Number(b.start.slice(3))));
+  const mins = Math.max(5, minutesOf(b));
   return (
     <li className={`tl-row tl-block tl-${state} ${b.done ? "row-muted" : ""}`} style={{ "--mod": m?.color || "var(--accent)" }}>
       <div className="tl-time"><b>{b.start}</b><span>{b.end}</span></div>
       <div className="tl-body">
         <button className="row-main" onClick={() => db.openForm("block", b)}>
-          <p className={`row-title truncate ${b.done ? "line-through" : ""}`}>{b.title}</p>
+          <p className={`row-title study-block-title ${b.done ? "line-through" : ""}`}>{b.title}</p>
           <p className="row-meta truncate">Lernblock{m ? `, ${m.name}` : ""}{state === "live" && !b.done ? ", jetzt" : ""}</p>
         </button>
         <div className="mt-2 flex flex-wrap gap-2">
           <button className="btn btn-ghost" onClick={(e) => { if (!b.done) burst(e.currentTarget); db.patch("blocks", b.id, blockDone(!b.done)); }} aria-pressed={!!b.done}>{b.done ? "Erledigt ✓" : "Erledigt"}</button>
           {!b.done && <button className="btn btn-ghost" onClick={() => db.focus({ moduleId: b.moduleId || "", minutes: Math.min(90, mins), kind: b.kind, blockId: b.id })}>Timer starten</button>}
+          {!b.done && <MaterialLink db={db} block={b} className="btn btn-ghost" />}
+          {!b.done && state === "past" && !isReserve(b) && <button className="link-btn" onClick={() => db.openForm("block", b)}>Nachholen</button>}
           {!b.done && <button className="btn btn-ghost" onClick={() => focusItem(db, "block", b)}>Fokus</button>}
         </div>
       </div>
@@ -448,7 +464,8 @@ function NextUp({ db, n, openReviews, cardsDue }) {
     title = x.title;
     meta = m?.name || "Lernblock";
     actions = <>
-      <button className="btn btn-solid" onClick={() => db.focus({ moduleId: x.moduleId || "", blockId: x.id, kind: x.kind })}>Timer starten</button>
+      <button className="btn btn-solid" onClick={() => db.focus({ moduleId: x.moduleId || "", blockId: x.id, kind: x.kind, minutes: Math.max(5,Math.min(90,minutesOf(x))) })}>Timer starten</button>
+      <MaterialLink db={db} block={x} className="btn" />
       <button className="btn" onClick={() => db.patch("blocks", x.id, blockDone(true))}>Erledigt</button>
       <button className="btn" onClick={() => db.openForm("block", x)}>Details</button>
     </>;

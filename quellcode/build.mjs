@@ -43,7 +43,7 @@ writeFileSync('dist/index.html', readFileSync('dist/index.html', 'utf8').replace
 // Farbschema „Retro“ (src/retro.css) kommt danach. Es ist das einzige Farbschema: index.html lädt seine Pixel-Schriften
 // vorab, der Service Worker hält sie offline bereit. Bricolage (design.css) braucht Retro nicht, sie bleibt nur als Datei dabei.
 // Minifiziert (ohne Kommentare und Leerraum): style.css blockiert das erste Bild, gzip 36 → 28 KB.
-const css = ['src/style.css', 'src/design.css', 'src/retro.css', 'src/workbooks.css'].map((f) => readFileSync(f, 'utf8')).join('\n');
+const css = ['src/style.css', 'src/design.css', 'src/retro.css', 'src/workbooks.css', 'src/agenda.css'].map((f) => readFileSync(f, 'utf8')).join('\n');
 writeFileSync('dist/style.css', (await transform(css, { loader: 'css', minify: true, legalComments: 'none' })).code);
 mkdirSync('dist/fonts', { recursive: true });
 copyFileSync('node_modules/@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-wght-normal.woff2', 'dist/fonts/bricolage-grotesque-latin-wght.woff2');

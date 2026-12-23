@@ -3,6 +3,7 @@
    nächster Termin heute > Abgabe morgen > nächster Termin in den kommenden Tagen > nichts Dringendes. */
 import { flexible, nextDeadline } from "./priorities.js";
 import { isActive } from "./data.js";
+import { isReserve } from "./agenda.js";
 import { toMin } from "./blocks.js";
 import { addDays, byTime, diffDays, iso, nowHM } from "./util.js";
 
@@ -17,14 +18,16 @@ export function nextUp(data, today = iso(), now = nowHM()) {
   const exam = data.exams.filter((e) => e.date >= today && diffDays(today, e.date) <= 1 && (e.date > today || toMin(e.time || "23:59") >= nowMin)).sort((a, b) => (a.date + (a.time || "")).localeCompare(b.date + (b.time || "")))[0];
   if (exam) return { type: "exam", item: exam, moduleId: exam.moduleId, when: exam.date === today ? `Prüfung heute um ${exam.time || "–"}` : `Prüfung morgen um ${exam.time || "–"}` };
 
-  const block = (data.blocks || []).filter((b) => b.date === today && !b.done && b.end > now).sort(byTime)[0];
+  const block = (data.blocks || []).filter((b) => b.date === today && !b.done && !isReserve(b) && b.end > now).sort(byTime)[0];
   if (block && block.start <= now) return { type: "block", item: block, moduleId: block.moduleId, when: "Jetzt bis " + block.end };
   const first = nextDeadline(data, today, now);
   const urgent = first?.due <= today && (!block || first.due === today) ? first : null;
   if (urgent) return { type: "homework", item: urgent, moduleId: urgent.moduleId, when: urgent.due < today ? `Überfällig seit ${diffDays(urgent.due, today)} ${diffDays(urgent.due, today) === 1 ? "Tag" : "Tagen"}` : urgent.dueTime && toMin(urgent.dueTime) < nowMin ? `Überfällig seit ${urgent.dueTime}` : `Abgabe heute${urgent.dueTime ? ` ${urgent.dueTime}` : ""}` };
 
-  if (block && data.settings?.flexibleClasses) return { type: "block", item: block, moduleId: block.moduleId, when: "Lernblock um " + block.start };
   const laterToday = ses.find((s) => s.date === today && toMin(s.start) > nowMin);
+  if (block && (!laterToday || block.start < laterToday.start)) {
+    return { type: "block", item: block, moduleId: block.moduleId, when: "Lernblock um " + block.start };
+  }
   if (laterToday) {
     const mins = toMin(laterToday.start) - nowMin;
     return { type: "session", item: laterToday, moduleId: laterToday.moduleId, when: inWords(mins) || `Heute um ${laterToday.start}` };

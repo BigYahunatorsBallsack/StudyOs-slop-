@@ -98,6 +98,10 @@ export default function App() {
   /* Zuletzt geöffnete Ansicht dieses Geräts (lib/view.js); Verknüpfungen (?aktion=…) überschreiben sie danach */
   const [view0] = useState(readView);
   const [tab, setTab] = useState(view0.tab || "heute");
+  const [weekMode, setWeekMode] = useState(() => {
+    try { return localStorage.getItem("studyos-week-mode") || "raster"; } catch { return "raster"; }
+  });
+  useEffect(() => { try { localStorage.setItem("studyos-week-mode", weekMode); } catch {} }, [weekMode]);
   /* Bereich wechseln: sofort nach oben springen (nicht weich scrollen, das wirkt wie Laden) */
   const goTab = (k) => { setTab(k); if (k === "module") setModuleId(null); window.scrollTo && window.scrollTo({ top: 0, behavior: "instant" }); };
   /* Unten den schon aktiven Reiter nochmal antippen: nach oben scrollen (bei „Bewegung aus“ sofort), die Woche springt
@@ -565,7 +569,8 @@ export default function App() {
   }, [ready]);
 
   const db = {
-    workbook, setWorkbook,
+    workbook, setWorkbook, weekMode, setWeekMode,
+    goStudyPlan: () => { setWeekMode("plan"); goTab("woche"); },
     readBlock: block => { setWorkbook({ block }); setLearnTab("hefte"); setTab("lernen"); },
     data, coachText, clearPackage: () => setCoachText(""), getData: () => dataRef.current, mod: (id) => modMap[id], openForm, patch, change, toast, env: ENV, saveState, updateReady,
     toggleSession: (id, key) => (key === "attended" ? change((d) => toggleAttended(d, id))
@@ -694,6 +699,8 @@ export default function App() {
     else if (a.type === "quick") setQuickOpen(true);
     else if (a.type === "timer") { if (a.moduleId) db.focus({ moduleId: a.moduleId }); else db.goLearn("timer"); }
     else if (a.type === "whatNow") db.openWhatNow();
+    else if (a.type === "study") db.goStudyPlan();
+    else if (a.type === "books" || a.type === "java") { setWorkbook(a.type === "java" ? {id:"java"} : {}); db.goLearn("hefte"); }
     else if (a.type === "learn") db.goLearn(a.sub, a.sub === "karten" ? "" : undefined);
     else if (a.type === "tab") goTab(a.tab);
     else if (a.type === "more" && a.group) db.goSettings(a.group, a.item);
@@ -703,6 +710,7 @@ export default function App() {
   const openResult = (r) => {
     setSearchOpen(false);
     if (r.kind === "command") { runCommand(r.act); return; }
+    if (r.kind === "material") { setWorkbook(r.item); db.goLearn("hefte"); return; }
     if (r.kind === "module") db.goModule(r.item.id);
     else if (r.kind === "note") setNoteView(r.item.id);
     else if (r.kind === "exam") db.goLearn("pruefungen");

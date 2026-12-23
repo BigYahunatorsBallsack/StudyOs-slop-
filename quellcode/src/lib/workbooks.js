@@ -1,6 +1,6 @@
 import { practicePatch } from "./coach.js";
-import { freeGaps, personalBusy, windowsOf, toMin, toHM } from "./blocks.js";
-import { uid, iso, addDays, wdIdx } from "./util.js";
+import { studySlots } from "./agenda.js";
+import { uid, iso } from "./util.js";
 
 export function subjectOf(m) {
   const name = [m?.code, m?.name].join(" ");
@@ -45,23 +45,5 @@ export function javaTaskIndex(title, tasks) {
 }
 
 export function nextStudySlot(data, now = new Date()) {
-  const today = iso(now);
-  const earliest = Math.ceil((now.getHours()*60 + now.getMinutes() + 5)/15)*15;
-  for (let i=0; i<14; i++) {
-    const date = addDays(today,i);
-    if (data.exams.some(e => e.date === date && !e.time)) continue;
-    const line = data.settings.studyWindows?.[wdIdx(date)];
-    if (!line) continue;
-    let windows;
-    try { windows = windowsOf(line); } catch { continue; }
-    const busy = personalBusy(data,date);
-    for (const win of windows) {
-      if (win.reserve) continue;
-      for (const gap of freeGaps(busy,{...win, gap:15, min:60})) {
-        const start = Math.max(toMin(gap.start),i === 0 ? earliest : 0);
-        if (start + 60 <= toMin(gap.end)) return {date,start:toHM(start),end:toHM(start+60)};
-      }
-    }
-  }
-  return null;
+  return studySlots(data, 60, now, "", 1)[0] || null;
 }

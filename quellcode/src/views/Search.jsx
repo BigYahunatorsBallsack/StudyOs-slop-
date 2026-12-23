@@ -16,30 +16,41 @@ export function SearchModal({ data, db, onPick, onClose }) {
   const [q, setQ] = useState("");
   const [sel, setSel] = useState(0);
   const [recent] = useState(readRecent);
+  const [materials, setMaterials] = useState(null);
+  const list = useRef(null);
+  useEffect(() => {
+    let closed = false;
+    import("./materialSearch.js").then(m => { if (!closed) setMaterials(m); }).catch(() => {});
+    return () => { closed = true; };
+  }, []);
   /* Ohne Eingabe zuerst zuletzt Geöffnetes, dann Befehle („neue Abgabe“, „timer ds“), dann Treffer in den Daten */
-  const results = useMemo(() => [...(q.trim() ? [] : recentResults(data, recent)), ...matchCommands(q, data.modules).map((c) => ({ kind: "command", label: "Aktion", item: { id: c.id }, title: c.title, sub: c.sub, act: c.act })), ...searchAll(data, q)], [data, q, recent]);
+  const results = useMemo(() => [...(q.trim() ? [] : recentResults(data, recent)), ...matchCommands(q, data.modules).map((c) => ({ kind: "command", label: "Aktion", item: { id: c.id }, title: c.title, sub: c.sub, act: c.act })), ...searchAll(data, q), ...(materials?.findMaterial(q) || [])], [data, q, recent, materials]);
+  useEffect(() => {
+    if (sel > 0) list.current?.children[sel]?.scrollIntoView({ block:"nearest" });
+    else if (list.current) list.current.scrollTop = 0;
+  }, [sel]);
   useEffect(() => setSel(0), [q]);
   const onKey = (e) => {
-    if (e.key === "ArrowDown") { e.preventDefault(); setSel((s) => Math.min(results.length - 1, s + 1)); }
+    if (e.key === "ArrowDown") { e.preventDefault(); setSel((s) => Math.max(0, Math.min(results.length - 1, s + 1))); }
     else if (e.key === "ArrowUp") { e.preventDefault(); setSel((s) => Math.max(0, s - 1)); }
     else if (e.key === "Enter" && results[sel]) { e.preventDefault(); onPick(results[sel]); }
   };
   return (
     <Modal title="Suchen" onClose={onClose}>
       <label htmlFor="search-q" className="sr-only">Suchbegriff</label>
-      <input id="search-q" className={inputCls} placeholder="Suchen oder Befehl, z. B. „neue Abgabe“, „timer DS“" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={onKey} autoComplete="off"
+      <input id="search-q" className={inputCls} placeholder="Thema, Java-Aufgabe oder Befehl …" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={onKey} autoComplete="off"
         role="combobox" aria-expanded={results.length > 0} aria-controls="search-results" aria-autocomplete="list" aria-activedescendant={results[sel] ? `search-opt-${sel}` : undefined} />
       <div className="mt-3">
         {!results.length ? <p className="text-sm text-slate-400">Keine Treffer für „{q}“.</p>
           : (
-            <ul id="search-results" className="space-y-1" role="listbox" aria-label="Suchergebnisse">
+            <ul ref={list} id="search-results" className="space-y-1" role="listbox" aria-label="Suchergebnisse">
               {results.map((r, i) => { const m = db.mod(r.item.moduleId) || (r.kind === "module" ? r.item : null); return (
                 /* Auswahl mit Pfeiltasten im Suchfeld (Combobox), darum hier kein eigener Knopf in der Option */
                 <li key={r.key || r.kind + r.item.id} id={`search-opt-${i}`} role="option" aria-selected={i === sel}
                   onClick={() => onPick(r)} onMouseEnter={() => setSel(i)} className={`flex w-full cursor-pointer items-start gap-3 rounded-lg px-3 py-2 text-left ${i === sel ? "bg-slate-800" : "hover:bg-slate-800/60"}`}>
                     <Dot color={m?.color} />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm">{r.title}</p>
+                      <p className={r.kind === "material" ? "text-sm study-result" : "truncate text-sm"}>{r.title}</p>
                       <p className="truncate text-xs text-slate-500">{r.kind === "command" ? r.sub : `${r.label} · ${r.sub}`}</p>
                     </div>
                 </li>
