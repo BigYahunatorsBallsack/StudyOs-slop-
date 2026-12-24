@@ -9,6 +9,7 @@ async function training(page) {
   await start(page);
   await page.goto("./#training");
   await expect(btn(page,"Aufgabengenerator")).toBeVisible();
+  await expect(btn(page,"Klausurreife Fortschritt ansehen")).toBeVisible();
 }
 async function fits(page) {
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);

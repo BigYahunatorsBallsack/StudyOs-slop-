@@ -15,7 +15,7 @@ export function LabLinks({subject,open,history}) {
     {subject!=="ERA" && subject!=="EIDIP" && <button onClick={()=>open("proof")}>DS-Beweistrainer</button>}
     {subject!=="DS" && subject!=="EIDIP" && <button onClick={()=>open("processor")}>ERA-Simulator</button>}
     {subject!=="ERA" && subject!=="DS" && <button onClick={()=>open("javaLab")}>Java-Spielplatz</button>}
-    <button aria-label="Klausurreife" onClick={()=>open("progress")}>Klausurreife <span>{due?due+" zum Wiederholen":"Fortschritt ansehen"}</span></button>
+    <button onClick={()=>open("progress")}>Klausurreife <span>{due?due+" zum Wiederholen":"Fortschritt ansehen"}</span></button>
   </div>;
 }
 
