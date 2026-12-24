@@ -17,14 +17,14 @@ export function topicFor(data, book, moduleId) {
 }
 
 // Only the result belongs in user data. The static lesson never enters sync.
-export function recordAttempt(data, book, moduleId, result, day = iso()) {
+export function recordAttempt(data, book, moduleId, result, day = iso(), mistake = "") {
   if (!data.modules.some(m => m.id === moduleId && !m.archived && subjectOf(m) === book.subject)) return data;
   const prev = topicFor(data, book, moduleId);
   const topic = prev || {
     id: uid(), created: day, moduleId, title: book.title, rating: 0, effort: 2,
     order: data.topics.filter(t => t.moduleId === moduleId).length + 1,
   };
-  const next = { ...topic, workbookId: book.id, ...practicePatch(topic, result, "", day) };
+  const next = { ...topic, workbookId: book.id, ...practicePatch(topic, result, mistake, day) };
   return { ...data, topics: prev ? data.topics.map(t => t === prev ? next : t) : [...data.topics, next] };
 }
 

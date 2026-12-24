@@ -5,7 +5,7 @@ export const VIEW_KEY = "studyos-view";
 /* Nur bekannte Werte übernehmen, damit eine alte oder kaputte Angabe nie zu einer leeren Seite führt */
 const ALLOWED = {
   tab: ["heute", "module", "woche", "lernen", "mehr"],
-  learn: ["timer", "einheiten", "karten", "pruefungen", "coach", "hefte"],
+  learn: ["timer", "einheiten", "karten", "pruefungen", "coach", "hefte", "training"],
   more: ["rueckblick", "erfolge", "hausaufgaben", "studium", "daten", "neu"],
   moduleSub: ["uebersicht", "termine", "ha", "themen", "lernzeit", "notizen", "karten"],
 };

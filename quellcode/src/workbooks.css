@@ -37,3 +37,30 @@
 .wb-downloads a:hover { text-decoration:underline; }
 .wb-plans > div { justify-content:space-between; }
 .workbooks .wb-nav label { cursor:pointer; padding:.45rem 0; }
+
+.training { max-width: 48rem; margin-inline: auto; }
+.training .btn { white-space: normal; height: auto; min-height: 44px; max-width: 100%; }
+.training .link-btn { min-height: 44px; text-align: left; }
+.training textarea.field { display: block; resize: vertical; min-height: 9rem; margin: .4rem 0 .75rem; font: 1rem/1.5 monospace; }
+.training pre, .train-line code { white-space: pre-wrap; overflow-wrap: anywhere; }
+.train-head, .training h3[tabindex] { scroll-margin-top: 6rem; }
+.train-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; }
+.train-head span { font-size: .82rem; }
+.train-head [role=timer] { font: bold 1.25rem monospace; color: var(--accent-text); }
+.train-track { display: grid; grid-template-columns: 1fr 1.35fr 1fr; gap: .35rem; margin: 1rem 0; }
+.train-track span { font-size: .88rem; font-weight: bold; text-align: center; border-top: 4px solid var(--line-strong); padding: .5rem .15rem; background: var(--surface-2); }
+.train-track span:nth-child(2) { border-color: var(--accent-text); }
+.train-answer { margin: 1rem 0; border-left: 4px solid var(--accent-text); padding: .75rem; background: var(--surface-2); }
+.train-line { display: grid; width: 100%; grid-template-columns: 2rem 1fr; min-height: 44px; align-items: baseline; padding: .65rem .45rem; text-align: left; border: 1px solid var(--line-strong); margin-top: .35rem; }
+.train-line span { color: var(--accent-text); font-weight: bold; }
+.train-line[aria-pressed=true], .train-line:enabled:hover { background: var(--surface-2); border-color: var(--accent-text); }
+.training .wb-choices button:disabled { opacity: .6; }
+@media (max-width: 480px) {
+  .training .wb-choices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .training .wb-choices:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .training .study-pills button { padding: .35rem .45rem; }
+}
+
+.training .train-cases button { min-width: 44px; min-height: 44px; }
+.training .train-answer, .train-solution, .training button, .training textarea { scroll-margin-block: 6rem 7rem; }
+.training .train-answer:focus { outline: 2px solid var(--accent-text); }

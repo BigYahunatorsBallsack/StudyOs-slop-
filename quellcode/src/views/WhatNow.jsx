@@ -20,6 +20,10 @@ export function WhatNowDialog({ db, onClose }) {
       <div className="seg mt-2" role="radiogroup" aria-label="Verfügbare Zeit">
         {TIMES.map((n) => <button key={n} role="radio" aria-checked={mins === n} className="seg-item" onClick={() => pick(n)}>{n} min</button>)}
       </div>
+      <button className="wb-entry wb-resume mt-4" onClick={() => { onClose(); db.train({ view: "home" }); }}>
+        <strong>15 Minuten · Übungsrunde</strong>
+        <span>Fach wählen, Wissen abrufen und eine Aufgabe lösen</span>
+      </button>
       {!list.length ? <p className="mt-4 text-sm text-slate-300">Gerade ist nichts offen. Gönn dir eine Pause, oder lies schon mal in die nächste Vorlesung rein.</p> : (
         <>
           <section className="hero mt-4" aria-label="Vorschlag" style={{ "--mod": db.mod(list[0].moduleId)?.color }}>

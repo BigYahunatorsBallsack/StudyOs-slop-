@@ -113,6 +113,7 @@ export default function App() {
   };
   const [moduleId, setModuleId] = useState(view0.tab === "module" ? view0.moduleId || null : null);
   const [learnTab, setLearnTab] = useState(view0.learn || "timer");
+  const [trainingRequest, setTrainingRequest] = useState(null);
   const [workbook, setWorkbook] = useState(null);
   const [coachText, setCoachText] = useState("");
   useEffect(() => {
@@ -570,6 +571,8 @@ export default function App() {
 
   const db = {
     workbook, setWorkbook, weekMode, setWeekMode,
+    trainingRequest, setTrainingRequest,
+    train: (request) => { setTrainingRequest(request); setLearnTab("training"); goTab("lernen"); },
     goStudyPlan: () => { setWeekMode("plan"); goTab("woche"); },
     readBlock: block => { setWorkbook({ block }); setLearnTab("hefte"); setTab("lernen"); },
     data, coachText, clearPackage: () => setCoachText(""), getData: () => dataRef.current, mod: (id) => modMap[id], openForm, patch, change, toast, env: ENV, saveState, updateReady,

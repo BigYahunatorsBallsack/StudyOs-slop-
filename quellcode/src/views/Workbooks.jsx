@@ -156,7 +156,10 @@ function Phase({ index, setIndex, book: b, step, db, modules, preferred }) {
   if (step === 3 || step === 4) return b.tasks.map(([title,task,hint,answer,code],i) =>
     <section key={title}>
       <h3>{i+1} · {title}</h3><p>{task}</p>
-      {step === 3 ? <details><summary>Hinweis {i+1}</summary><p>{hint}</p></details> :
+      {step === 3 ? <>
+        <button className="link-btn" onClick={() => db.train({view:"task", task:b.id+"-"+i, subject:b.subject})}>Aufgabe {i+1} einzeln üben</button>
+        <details><summary>Hinweis {i+1}</summary><p>{hint}</p></details>
+      </> :
         <details><summary>Musterlösung {i+1}</summary><p>{answer}</p>{code && <pre><code>{code}</code></pre>}</details>}
     </section>);
   return <SelfCheck db={db} book={b} modules={modules} preferred={preferred} />;

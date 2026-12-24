@@ -1,4 +1,16 @@
-# StudyOS 3.3 · Lernplanung
+# StudyOS 3.4 · Training und Lernplanung
+
+## Offline trainieren
+
+Öffne **Heute → Was jetzt? → 15 Minuten · Übungsrunde** oder **Lernen → Training**. Wähle DS, ERA, EIDIP oder Gemischt. Die Runde bleibt bei einem Thema. Fällige Wiederholungen und schwierige Aufgaben kommen zuerst. Die Minuten sind Richtwerte. Bei einem neuen Browser kannst du mit allen 30 Aufgaben ohne zugeordnetes Modul beginnen.
+
+Unter **Lernhefte → Aufgaben** führt „einzeln üben“ direkt zum Entwurf. Die App speichert Texte und Code im lokalen Browserspeicher, getrennt für jedes angemeldete Konto und den Gastmodus. Beim Löschen der Websitedaten gehen diese Zwischenstände verloren. Im Gastmodus teilen sich alle Nutzer desselben Browserprofils die Gastentwürfe. Der Geräteabgleich und die Sicherung enthalten keine Trainingsentwürfe. Öffne die App einmal online und warte auf die Installation der aktuellen Version, bevor du offline lernst.
+
+Nach dem Lösungsvergleich schätzt du dich selbst ein. **Einzelaufgaben → Wiederholen** zeigt Lernbedarf. Mit „Neu versuchen“ kannst du den bisherigen Entwurf nach Bestätigung leeren. Erst wenn du einen Versuch an den Lerncoach übergibst, wird das Heft im Wissenscheck aktualisiert. Bei „Mit Hinweis“ und „Mit Lösung“ wählst du eine Ursache für das Fehlerprotokoll. Falls du die automatische Planung aktiviert hast, berücksichtigt sie das neue Ergebnis.
+
+Bei **Fehler finden** wählst du die erste falsche Zeile. Nach dem Vergleich kannst du denselben Fall erneut lösen oder im Heft nachlesen.
+
+Die **Probeklausur** enthält drei Aufgaben, bei Gemischt eine pro Fach. Die Uhr läuft auch nach Schließen der App weiter. Nach 45 Minuten oder vorzeitiger Abgabe vergleichst du jede Antwort und wählst Sicher, Unsicher oder Offen. Die Auswertung verlinkt direkt auf die Aufgaben. Eine neue Klausur ist nach Zurücksetzen der Auswertung möglich. Die Karteikartenprüfung bleibt separat.
 
 ## Die Lernwoche im Blick
 

@@ -2,6 +2,11 @@
 
 ## Unveröffentlicht
 
+## 3.4.0
+- **15 Minuten üben** – Unter Was jetzt? oder Lernen → Training wählst du ein Fach und bearbeitest eine Wiederholungsfrage, eine Aufgabe und einen Selbstcheck.
+- **Einzelaufgaben und Fehler finden** – Übe alle 30 Heftaufgaben mit lokalen Entwürfen oder finde in neun Beispielen den ersten Fehler.
+- **45 Minuten Probeklausur** – Markiere Aufgaben, vergleiche nach der Abgabe deine Antworten und wiederhole unsichere Aufgaben.
+
 ## 3.3.0
 - **Lernplan für die Woche** – Tippe unter Heute auf deine offene Lernzeit oder wähle Woche → Lernplan. Die Balken zeigen die Minuten pro Tag. Filtere nach Modul, Wochentag und Status. Reserve zählt separat.
 - **Verpasste Blöcke nachholen** – Unter Verpasst öffnet Nachholen den bestehenden Block. Wähle eine passende freie Zeit aus deinem Lernprofil und speichere die Änderung.
