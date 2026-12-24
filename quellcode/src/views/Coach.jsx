@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Card, Tabs } from "../ui/primitives.jsx";
 import { Select } from "../ui/select.jsx";
 import { WD_LONG } from "../lib/constants.js";
-import { fmtMin, fmtShort, iso, sum } from "../lib/util.js";
+import { fmtMin, fmtShort, iso, sum, validDate, addDays, diffDays, fmt } from "../lib/util.js";
 import { playbackRate, windowsOf } from "../lib/blocks.js";
 import { rankedTasks } from "../lib/priorities.js";
 import { FAILURES, LEVELS, OUTCOMES, learningReport, levelOf, practicePatch, previewPackage, saveDay } from "../lib/coach.js";
@@ -57,18 +57,32 @@ function Profile({ db }) {
   const d = db.data, ms = d.modules.filter(m => !m.archived);
   const [lines, setLines] = useState(() => WD_LONG.map((_,i) => d.settings.studyWindows?.[i] || ""));
   const [rates,setRates] = useState(() => Object.fromEntries(ms.map(m => [m.id,playbackRate(m)])));
+  const [start,setStart] = useState("");
+  const [end,setEnd] = useState("");
+  const [breaks,setBreaks] = useState(() => Array.isArray(d.settings.studyBreaks) ? d.settings.studyBreaks.filter(x=>typeof x==="string" && validDate(x)) : []);
+  const [weak,setWeak] = useState(!!d.settings.focusWeak);
+  function addBreak() {
+    const length = diffDays(start,end || start)+1;
+    if (!validDate(start) || (end && !validDate(end)) || !(length>=1 && length<=366)) {
+      setError("Wähle einen gültigen Zeitraum von 1 bis 366 Tagen."); return;
+    }
+    const dates = Array.from({length},(_,i)=>addDays(start,i));
+    setBreaks([...new Set([...breaks,...dates])].sort());
+    setError(""); setStart(""); setEnd("");
+  }
   const [auto,setAuto] = useState(!!d.settings.autoBlocks);
   const [flex, setFlex] = useState(!!d.settings.flexibleClasses);
   const [opt, setOpt] = useState(() => ms.filter(m => m.practiceOnly).map(m => m.id));
   const [error,setError] = useState("");
   function save() {
+    if (start || end) { setError("Füge den Zeitraum zuerst hinzu oder leere beide Datumsfelder."); return; }
     for (const [i,line] of lines.entries()) {
       try { windowsOf(line); } catch (e) { setError(WD_LONG[i] + " · " + e.message); return; }
     }
     setError("");
     if (auto && !lines.some(l => l.trim())) { setError("Für den Automatikmodus mindestens ein Lernfenster eintragen."); return; }
     db.withUndo("Lernprofil gespeichert.", data => ({ ...data,
-      settings: { ...data.settings, autoBlocks:auto, flexibleClasses:flex, studyWindows:lines.some(l => l.trim()) ? lines : null },
+      settings: { ...data.settings, autoBlocks:auto, focusWeak:weak, studyBreaks:breaks, flexibleClasses:flex, studyWindows:lines.some(l => l.trim()) ? lines : null },
       modules: data.modules.map(m => !ms.some(x => x.id === m.id) || (!!m.practiceOnly === opt.includes(m.id) && playbackRate(m) === rates[m.id]) ? m : { ...m, practiceOnly:opt.includes(m.id), playbackRate:rates[m.id] }),
     }));
   }
@@ -82,6 +96,19 @@ function Profile({ db }) {
       <label className="coach-check"><input type="checkbox" checked={flex} onChange={e => setFlex(e.target.checked)} /> Vorlesungen, Übungen und Tutorien flexibel lernen. Im Kalender kannst du die Originaltermine einblenden. Mensa und Anfahrt entfallen in der Standardansicht.</label>
       <label className="coach-check"><input type="checkbox" checked={auto} onChange={e => setAuto(e.target.checked)} /> Lernblöcke automatisch eintragen</label>
       <p className="text-xs text-slate-400">Die nächsten sieben Tage werden beim Öffnen und bei Änderungen geplant. Bearbeitete Blöcke bleiben fest. Beim Pausieren bleiben die Einträge im Kalender.</p>
+      <label className="coach-check"><input type="checkbox" checked={weak} onChange={e=>setWeak(e.target.checked)}/> Schwache Themen zuerst wiederholen</label>
+      <p>Bei mehreren fälligen Themen in deinen Lernfenstern entscheidet die niedrigere Stufe im Wissenscheck, dann die Zahl der Fehler in den letzten drei Versuchen. Dringende Abgaben behalten Vorrang.</p>
+      <h3 className="section-title">Ferienmodus</h3>
+      <p>Wähle einen Tag oder Zeitraum aus. Nach dem Speichern bleiben diese Tage in neuen Vorschlägen und Prüfungsplänen frei. Die aktive Automatik nimmt künftige, unveränderte Lernblöcke aus der Planung. Eigene, importierte und bearbeitete Termine bleiben erhalten.</p>
+      <label className="coach-window">Frei ab<input className="field w-full" type="date" value={start} onChange={e=>setStart(e.target.value)}/></label>
+      <label className="coach-window">Bis einschließlich (optional)<input className="field w-full" type="date" value={end} onChange={e=>setEnd(e.target.value)}/></label>
+      <button className="btn btn-ghost" onClick={addBreak}>Freie Tage hinzufügen</button>
+      {breaks.length>0 && <details>
+        <summary>{breaks.length===1 ? "1 freien Tag bearbeiten" : breaks.length+" freie Tage bearbeiten"}</summary>
+        {breaks.map(date=><div key={date}><button className="link-btn" onClick={()=>setBreaks(breaks.filter(x=>x!==date))}>{fmt(date)} wieder freigeben</button></div>)}
+        <button className="btn btn-ghost" onClick={()=>setBreaks([])}>Alle Tage freigeben</button>
+      </details>}
+      <p>Änderungen werden mit „Lernprofil speichern“ übernommen.</p>
       <h3 className="section-title">Wiedergabetempo</h3>
       <p className="text-xs text-slate-400">Video und anschließender Selbsttest teilen sich einen Lernblock. Die Videodauer wird aus dem Stundenplan und deinem Fortschritt geschätzt.</p>
       {ms.map(m => <div key={m.id} className="space-y-1"><p className="break-words">{m.name}</p>

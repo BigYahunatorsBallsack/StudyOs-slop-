@@ -4,6 +4,7 @@
    Zeitstempel kommen aus einer hybriden Uhr: Geräteuhr plus Versatz zur Serverzeit, und nie älter als der
    Stand, der gerade bearbeitet wird. Löschungen landen als Grabsteine in `data.deleted`, ebenso wiederhergestellte
    oder endgültig gelöschte Papierkorb-Einträge (Sammlung "trash", siehe trash.js). */
+import { isStudyBreak } from "./util.js";
 import { COLLS, DATA_VERSION } from "./constants.js";
 import { TRASH_TOMB, mergeTrash, trashRemoved } from "./trash.js";
 
@@ -132,7 +133,7 @@ function pruneTombs(map, nowIso) {
 
 /** Vergleicht zwei Datenstände per Objektidentität: neue Einträge bekommen `updated`, geänderte zusätzlich
     Zeitstempel für die geänderten Felder, entfernte einen Grabstein. Unveränderte Einträge bleiben dieselben Objekte. */
-export function stampChanges(prev, next, now = nowIso()) {
+export function stampChanges(prev, next, now = nowIso(), automatic = false) {
   if (prev === next || !prev || !next) return next;
   const tombs = new Map((next.deleted || []).map((t) => [tombKey(t), t]));
   const out = { ...next };
@@ -162,7 +163,12 @@ export function stampChanges(prev, next, now = nowIso()) {
       return { ...x, updated: s, fu: restamp(p.updated, p.fu, groups, s) };
     });
     const ids = new Set(list.map((x) => x.id));
-    for (const [id, p] of before) if (!ids.has(id)) { tombs.set(`${c}:${id}`, { c, id, at: hlc(now, stamp(p)) }); changed = true; }
+    for (const [id, p] of before) if (!ids.has(id)) {
+      // Nur automatisch pausierte Plätze dürfen nach den Ferien wiederkehren.
+      const paused = automatic && c === "blocks" && p.planStamp && isStudyBreak(next,p.date);
+      tombs.set(`${c}:${id}`, { c, id, at: hlc(now, stamp(p)), ...(paused ? {studyBreak:true} : {}) });
+      changed = true;
+    }
     if (touched) { out[c] = stamped; changed = true; }
   }
   if (next.settings !== prev.settings) {

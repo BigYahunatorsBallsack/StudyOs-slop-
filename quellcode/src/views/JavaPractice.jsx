@@ -67,6 +67,7 @@ export function JavaPractice({ open, db, exercise, preferred, planned }) {
       <h2 className="section-title">Java-Training · 22 Aufgaben</h2>
       {single ? <button className="link-btn" onClick={() => setSingle(false)}>Alle Aufgaben anzeigen</button> :
       <p>Wähle eine Aufgabe für eine Stunde. Beginne mit der Vorübung. Schreibe dann eine eigene Java-Methode für das Original und teste sie auch mit einem Grenzfall. Für die Abgabe auf der jeweiligen Plattform brauchst du ein Konto.</p>}
+      <button className="btn btn-ghost" onClick={()=>db.train({view:"javaLab",skill:"count",subject:"EIDIP"})}>Java-Spielplatz öffnen</button>
       {!single && downloads}
       <details>
         <summary>{single ? "Übungsdateien und IntelliJ" : "In IntelliJ starten"}</summary>

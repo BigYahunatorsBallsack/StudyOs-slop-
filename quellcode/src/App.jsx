@@ -119,6 +119,12 @@ export default function App() {
   useEffect(() => {
     const readPackage = () => {
       const hash = window.location.hash;
+      if (hash === "#training") {
+        window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+        setLearnTab("training");
+        setTab("lernen");
+        return;
+      }
       if (/^#lernhefte(?:=[a-z-]+)?$/.test(hash)) {
         window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
         setWorkbook({ id: hash.split("=")[1] });
@@ -280,7 +286,7 @@ export default function App() {
   const openForm = (kind, initial = null, isNew) => setForm({ kind, initial: initial || {}, isNew: isNew ?? !(initial && initial.id) });
 
   /* Jede Änderung bekommt Zeitstempel (bzw. Grabsteine), damit Sicherungen zweier Geräte zusammengeführt werden können. */
-  const change = (fn) => { setData((d) => stampChanges(d, typeof fn === "function" ? fn(d) : fn)); setDirty(true); };
+  const change = (fn, automatic = false) => { setData((d) => stampChanges(d, typeof fn === "function" ? fn(d) : fn, undefined, automatic)); setDirty(true); };
   const patch = (coll, id, p) => change((d) => ({ ...d, [coll]: d[coll].map((x) => (x.id === id ? { ...x, ...(typeof p === "function" ? p(x) : p) } : x)) }));
   /* Lernzeit aus Besuch und Aufzeichnung aufräumen (alte Einträge, Sync von anderen Geräten): kein Termin zählt mehr als einmal seine Länge */
   useEffect(() => {
@@ -484,7 +490,7 @@ export default function App() {
     if (syncHold || loadError || !data.settings.autoBlocks) return;
     const now = new Date();
     const planned = autoPlan(data,now);
-    if (planned !== data) change(d => d === data ? planned : autoPlan(d,now));
+    if (planned !== data) change(d => d === data ? planned : autoPlan(d,now), true);
   },[syncHold,loadError,planningDay,data]);
   /* Timer geräteübergreifend: nur mit eingerichtetem Cloud-Sync (siehe app/useTimer.js) */
   const { timer, timerApi } = useTimer({

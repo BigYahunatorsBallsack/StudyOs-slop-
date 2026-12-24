@@ -1,3 +1,4 @@
+import { readLab, labViews } from "./lab.js";
 import { addDays, iso } from "./util.js";
 import { subjectOf, topicFor } from "./workbooks.js";
 
@@ -35,11 +36,12 @@ export function assess(results, id, result, at = Date.now()) {
 }
 
 // Möglichst verschiedene Hefte, im Mischmodus je ein Fach. Reihenfolge danach festhalten.
-export function makeExam(ranked, subject, now = Date.now()) {
+export function makeExam(ranked, subject, now = Date.now(), duration = 45) {
+  const minutes = duration === 90 ? 90 : 45;
   const selected = [];
   if (subject === "Gemischt") {
-    for (const s of subjects.slice(1)) {
-      const t = ranked.find(t => t.book.subject === s);
+    for (let i=0; i<minutes/45; i++) for (const s of subjects.slice(1)) {
+      const t = ranked.filter(t => t.book.subject === s)[i];
       if (t) selected.push(t);
     }
   } else {
@@ -47,8 +49,8 @@ export function makeExam(ranked, subject, now = Date.now()) {
       if (!selected.some(x => x.book === t.book)) selected.push(t);
     }
   }
-  const ids = [...new Set([...selected, ...ranked].map(t => t.id))].slice(0,3);
-  return { ids, subject, end: now + 45 * 60000, index: 0, drafts: {}, flags: {}, grades: {}, phase: "write" };
+  const ids = [...new Set([...selected, ...ranked].map(t => t.id))].slice(0,minutes/15);
+  return { ids, subject, end: now + minutes * 60000, index: 0, drafts: {}, flags: {}, grades: {}, phase: "write" };
 }
 
 export function expire(exam, now = Date.now()) {
@@ -70,12 +72,13 @@ export function trainingKey(cloud) {
 }
 
 export function restore(raw, tasks, now = Date.now()) {
-  const empty = { view: "home", subject: subjects[0], drafts: {}, results: {}, cases: {} };
+  const empty = { history:{}, javaDrafts:{}, javaStatus:{}, skill:"", view: "home", subject: subjects[0], drafts: {}, results: {}, cases: {} };
   const valid = id => tasks.some(t => t.id === id);
   const object = x => x && typeof x === "object" && !Array.isArray(x);
   try {
     const x = JSON.parse(raw);
     if (!object(x)) return empty;
+    Object.assign(empty, readLab(x));
     if (subjects.includes(x.subject)) empty.subject = x.subject;
     for (const t of tasks) {
       if (typeof x.drafts?.[t.id] === "string") empty.drafts[t.id] = x.drafts[t.id];
@@ -89,12 +92,12 @@ export function restore(raw, tasks, now = Date.now()) {
       empty.round = {id,step,recall:typeof recall === "string" ? recall : "",check:typeof check === "string" ? check : ""};
     }
     const e = x.exam;
-    if (Array.isArray(e?.ids) && e.ids.length === 3 && new Set(e.ids).size === 3 && e.ids.every(valid)
-        && [0,1,2].includes(e.index) && Number.isFinite(e.end) && [e.drafts,e.flags,e.grades].every(object)
+    if (Array.isArray(e?.ids) && [3,6].includes(e.ids.length) && new Set(e.ids).size === e.ids.length && e.ids.every(valid)
+        && Number.isInteger(e.index) && e.index >= 0 && e.index < e.ids.length && Number.isFinite(e.end) && [e.drafts,e.flags,e.grades].every(object)
         && subjects.includes(e.subject) && e.ids.every(id => typeof (e.drafts[id] ?? "") === "string"
           && (e.grades[id] === undefined || confidence.includes(e.grades[id])))
         && ["write","review","done"].includes(e.phase) && (e.phase !== "done" || summary(e).complete)) empty.exam = expire(e, now);
-    if (["list","bugs"].includes(x.view) || (["round","task","exam"].includes(x.view) && empty[x.view])) empty.view = x.view;
+    if (["list","bugs",...labViews].includes(x.view) || (["round","task","exam"].includes(x.view) && empty[x.view])) empty.view = x.view;
     return empty;
   } catch { return empty; }
 }

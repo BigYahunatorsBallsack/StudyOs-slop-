@@ -2,6 +2,12 @@
 
 ## Unveröffentlicht
 
+## 3.5.0
+- **Offline üben** – Acht Aufgabentypen mit wechselnden Werten, vier geführte DS-Beweise und ein ERA-Simulator mit Einzelschritten ergänzen das Training.
+- **Java-Spielplatz** – Schreibe Code für sechs Array-Aufgaben. Der Browser prüft eine Java-Teilmenge mit je 14 Testfällen. Für das JDK gibt es einen Export mit Tests.
+- **Klausurreife und Probeklausur** – Sieh dir deine letzten Versuche und Schwachstellen an. Du kannst jetzt auch sechs Aufgaben in 90 Minuten bearbeiten.
+- **Lernprofil** – Der optionale Ferienmodus hält gewählte Tage frei. Auf Wunsch kommen unter den fälligen Wiederholungen schwächere Themen zuerst.
+
 ## 3.4.0
 - **15 Minuten üben** – Unter Was jetzt? oder Lernen → Training wählst du ein Fach und bearbeitest eine Wiederholungsfrage, eine Aufgabe und einen Selbstcheck.
 - **Einzelaufgaben und Fehler finden** – Übe alle 30 Heftaufgaben mit lokalen Entwürfen oder finde in neun Beispielen den ersten Fehler.

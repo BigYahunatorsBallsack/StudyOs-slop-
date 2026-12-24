@@ -1,4 +1,19 @@
-# StudyOS 3.4 · Training und Lernplanung
+# StudyOS 3.5 · Training und Lernplanung
+
+## Interaktive Übungen
+
+Unter **Lernen → Training** oder über den Link `#training` findest du die Übungen. Mit **Gemischt** siehst du alle Werkzeuge. Wähle ein Fach, um die Auswahl einzugrenzen.
+
+- **Aufgabengenerator** bietet acht Aufgabentypen für DS, ERA und EIDIP. Versuche die Rechnung zuerst ohne Hilfe. Nach der Eingabe siehst du den Rechenweg. Mit „Neue Variante“ ändern sich die Werte oder der Graph.
+- **DS-Beweistrainer** führt dich in vier Schritten durch einen Beweis. Zu einer falschen Zeile bekommst du eine Erklärung. Die letzte Frage wendet die Beweisidee auf neue Zahlen an. Deine eigene Begründung vergleichst du selbst mit dem Beweis.
+- **Java-Spielplatz** prüft sechs Array-Aufgaben mit je 14 Testfällen. Du schreibst den Methodenrumpf. Der lokale Kurztest unterstützt eine begrenzte Java-Syntax. Bei einem Fehler siehst du die Eingabe, das erwartete Ergebnis und die tatsächliche Ausgabe. Mit „StudyLab.java speichern“ nimmst du den Code und dieselben Testfälle nach IntelliJ mit. Auch `java StudyLab.java` mit einem JDK ab 17 funktioniert. Die Tests decken ausgewählte Beispiele ab.
+- **ERA-Simulator** zeigt eine Folge aus ADD, SW und LW in einem vereinfachten Mehrtaktmodell. Ändere x2 und x3 und verfolge, wann die Summe in x4, RAM[104] und x5 erscheint.
+
+**Klausurreife** sortiert die 18 Übungsthemen nach den letzten drei Versuchen. „Gefestigt“ setzt zwei selbstständige Erfolge an unterschiedlichen Tagen und einen selbstständigen letzten Erfolg voraus. Bei Java zählt der erste ausführbare Testlauf pro Versuch. Fehler kannst du anschließend beliebig oft korrigieren. „Neuer Versuch“ setzt den Entwurf nach Bestätigung zurück. Die lokale Auswertung ist eine Übungshilfe. Die Ergebnisse enthalten keine Prognose deiner Prüfungsnote. Code und Verlauf bleiben im Browserprofil. Nur über „Im Lerncoach speichern“ übernimmst du ein Ergebnis aus dem Generator oder Beweistrainer in deine Studienplanung.
+
+## Freie Tage und fällige Wiederholungen
+
+Unter **Lerncoach → Lernprofil** kannst du im Ferienmodus einzelne Tage oder Zeiträume hinzufügen oder wieder freigeben. Bestätige mit „Lernprofil speichern“. Die aktive Automatik plant die kommenden sieben Tage neu. Bereits begonnene, erledigte, selbst angelegte, bearbeitete und importierte Blöcke bleiben bestehen. Die Ferien ändern keine Abgabefristen. Wenn du „Schwache Themen zuerst wiederholen“ einschaltest, bevorzugt StudyOS unter den fälligen Wiederholungen in deinen Lernfenstern die niedrigeren Stufen des Wissenschecks. Bei gleicher Stufe geben die letzten drei Fehlerprotokolle und dann der Fälligkeitstag den Ausschlag. Dringende Abgaben behalten Vorrang.
 
 ## Offline trainieren
 
@@ -10,7 +25,7 @@ Nach dem Lösungsvergleich schätzt du dich selbst ein. **Einzelaufgaben → Wie
 
 Bei **Fehler finden** wählst du die erste falsche Zeile. Nach dem Vergleich kannst du denselben Fall erneut lösen oder im Heft nachlesen.
 
-Die **Probeklausur** enthält drei Aufgaben, bei Gemischt eine pro Fach. Die Uhr läuft auch nach Schließen der App weiter. Nach 45 Minuten oder vorzeitiger Abgabe vergleichst du jede Antwort und wählst Sicher, Unsicher oder Offen. Die Auswertung verlinkt direkt auf die Aufgaben. Eine neue Klausur ist nach Zurücksetzen der Auswertung möglich. Die Karteikartenprüfung bleibt separat.
+Die **Probeklausur** enthält drei Aufgaben in 45 Minuten oder sechs in 90 Minuten. Bei Gemischt sind es eine oder zwei Aufgaben pro Fach. Die Uhr läuft auch nach Schließen der App weiter. Nach Zeitablauf oder vorzeitiger Abgabe vergleichst du jede Antwort und wählst Sicher, Unsicher oder Offen. Die Auswertung verlinkt direkt auf die Aufgaben. Eine neue Klausur ist nach Zurücksetzen der Auswertung möglich. Die Karteikartenprüfung bleibt separat.
 
 ## Die Lernwoche im Blick
 

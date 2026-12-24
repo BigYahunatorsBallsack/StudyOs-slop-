@@ -12,7 +12,7 @@ export function autoPlan(data, now = new Date()) {
   const today = iso(now), clock = clockOf(now);
   const days = Array.from({length:7},(_,i) => addDays(today,i));
   const pending = new Map(), fixed = [];
-  const excluded = new Set((data.deleted || []).filter(t => t.c === "blocks").map(t => t.id));
+  const excluded = new Set((data.deleted || []).filter(t => t.c === "blocks" && !t.studyBreak).map(t => t.id));
   for (const b of data.blocks || []) {
     if (days.includes(b.date) && !b.done && b.id === slotId(b) && b.planStamp === signature(b)
       && (b.date > today || b.start > clock)) pending.set(b.id,b);

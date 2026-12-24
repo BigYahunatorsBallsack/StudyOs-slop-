@@ -16,6 +16,7 @@ const BASE = [
   ["Timer starten", "timer fokus pomodoro starten lernen", { type: "timer" }],
   ["Was jetzt?", "was jetzt vorschlag", { type: "whatNow" }],
   ["Karten lernen", "karten karteikarten lernen wiederholen", { type: "learn", sub: "karten" }],
+  ["Training öffnen", "training aufgabengenerator beweistrainer spielplatz simulator klausurreife probeklausur", { type: "learn", sub: "training" }],
   ["Lernhefte öffnen", "lernhefte theorie material", { type: "books" }],
   ["Java-Training öffnen", "java programmieren übungen", { type: "java" }],
   ["Lernwoche öffnen", "lernplan lernblöcke nachholen", { type: "study" }],

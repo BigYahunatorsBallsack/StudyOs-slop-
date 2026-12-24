@@ -1,4 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Lab, LabLinks } from "./Lab.jsx";
+import { labViews, addResult } from "../lib/lab.js";
 import { Card, ConfirmButton } from "../ui/primitives.jsx";
 import { Select } from "../ui/select.jsx";
 import { FAILURES } from "../lib/coach.js";
@@ -40,10 +42,10 @@ function Session({ db, storageKey }) {
     db.setTrainingRequest(null);
     change({});
   }, []);
-  const page = [view, state.task, round?.step, exam?.index, exam?.phase].join("/");
+  const page = [view, state.skill, state.task, round?.step, exam?.index, exam?.phase].join("/");
   useLayoutEffect(() => {
     target.current.focus({ preventScroll:true });
-    target.current.scrollIntoView({ block:"nearest" });
+    target.current.scrollIntoView({ block:labViews.includes(view) ? "start" : "nearest" });
   }, [page]);
   const home = () => change({view:"home"});
   const open = id => change({view:"task", task:id});
@@ -55,7 +57,7 @@ function Session({ db, storageKey }) {
   const suggestion = pending && (subject === "Gemischt" || pending.book.subject === subject) ? pending : ranked[0];
   const resume = suggestion === pending;
   const startRound = () => change({view:"round", round:resume ? round : { id:suggestion.id, step:0 }});
-  const startExam = () => change({view:"exam", exam:makeExam(ranked, subject)});
+  const startExam = minutes => change({view:"exam", exam:makeExam(ranked, subject, Date.now(), minutes)});
   const current = view === "round" ? pending : byId(state.task);
   return <div className="workbooks training space-y-4">
     <div ref={target} tabIndex={-1} className="train-head">
@@ -72,6 +74,7 @@ function Session({ db, storageKey }) {
           <strong>{exam.phase === "write" && exam.end > Date.now() ? "Zur laufenden Probeklausur" : "Zur Auswertung"}</strong>
           <span>{exam.subject} · {exam.phase === "write" ? "Die Zeit läuft auch beim Verlassen weiter." : "Selbstbewertung fortsetzen"}</span>
         </button>}
+        <LabLinks subject={subject} history={state.history} open={view=>change({view,skill:""})}/>
         <p className="wb-label">Übungsrunde · ca. 15 Minuten</p>
         <h2 className="section-title">{suggestion.title}</h2>
         <p>{suggestion.book.subject} · {suggestion.book.title}</p>
@@ -91,15 +94,22 @@ function Session({ db, storageKey }) {
           <strong>Fehler finden · {filtered.length} Fälle</strong><span>Markiere den ersten falschen Schritt.</span>
         </button>
         <button className="wb-entry" onClick={() => change({view:exam ? "exam" : "setup"})}>
-          <strong>Probeklausur · 45 Minuten</strong><span>{exam ? "Zurück zu deiner Klausur · "+exam.subject : "3 Heftaufgaben mit Timer und Selbstbewertung"}</span>
+          <strong>Probeklausur · {exam ? exam.ids.length*15+" Minuten" : "45 Minuten oder 90 Minuten"}</strong><span>{exam ? "Zurück zu deiner Klausur · "+exam.subject : "3 oder 6 Heftaufgaben mit Timer und Selbstbewertung"}</span>
         </button>
         <p className="text-sm">Entwürfe und Bewertungen bleiben in diesem Browser. Nur ausdrücklich übernommene Versuche gehen an den Lerncoach.</p>
       </Card>
     </>}
+    {labViews.includes(view) && <Lab state={state} change={change}
+      record={(id,result)=>change({history:addResult(state.history,id,result)})}
+      coach={(id,result)=><CoachEntry db={db} book={books.find(b=>b.id===id)}
+        result={result==="solo"?"Selbst gelöst":result==="help"?"Mit Hinweis":"Noch offen"}/>}/>}
     {view === "setup" && <Card title={"Probeklausur · "+subject}>
-      <p>Du hast 45 Minuten für drei Aufgaben. Du kannst springen und Aufgaben markieren. Die Uhr läuft auch bei geschlossener App weiter.</p>
+      <p>Du hast 45 Minuten für drei oder 90 Minuten für sechs Aufgaben. Du kannst springen und Aufgaben markieren. Die Uhr läuft auch bei geschlossener App weiter.</p>
       <p>Bei Abgabe oder Zeitablauf werden die Antworten gesperrt. Vergleiche sie anschließend selbst mit den Lösungen. Es gibt keine Note.</p>
-      <button className={primary} onClick={startExam}>45 Minuten starten</button>
+      <div className="wb-nav">
+        <button className={primary} onClick={()=>startExam(45)}>45 Minuten starten</button>
+        <button className={ghost} onClick={()=>startExam(90)}>90 Minuten starten</button>
+      </div>
     </Card>}
     {view === "list" && <TaskList {...{ranked, retry, drafts, results, open}} />}
     {view === "bugs" && <BugHunt items={filtered} read={read} history={state.cases}

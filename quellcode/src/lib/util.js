@@ -22,6 +22,8 @@ export const validDate = (s) => {
   return d.getUTCFullYear() === +m[1] && d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3];
 };
 
+export const isStudyBreak = (data, date) => Array.isArray(data.settings?.studyBreaks) && data.settings.studyBreaks.includes(date);
+
 export const diffDays = (a, b) => Math.round((new Date(b + "T00:00:00").getTime() - new Date(a + "T00:00:00").getTime()) / 86400000);
 
 export const wdIdx = (s) => (new Date(s + "T00:00:00").getDay() + 6) % 7;

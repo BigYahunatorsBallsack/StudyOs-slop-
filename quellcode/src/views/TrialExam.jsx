@@ -78,7 +78,7 @@ export function TrialExam({exam, byId, save, open, finish, results, reset}) {
       <strong>{writing ? "Probeklausur" : "Selbstbewertung"} · {exam.subject}</strong>
       {writing && <Countdown end={exam.end} onEnd={() => update({})}/>}
     </div>
-    {exam.expired && <p role="status">Die 45 Minuten sind vorbei. Deine Antworten sind gesperrt.</p>}
+    {exam.expired && <p role="status">Die {ids.length*15} Minuten sind vorbei. Deine Antworten sind gesperrt.</p>}
     <div className="wb-choices" role="group" aria-label="Klausuraufgaben">
       {ids.map((key,i) => <button key={key} aria-current={i === index ? "step" : undefined} onClick={() => update({index:i})}>
         {i+1}{flags[key] && " ★"} · {writing ? drafts[key]?.trim() ? "Entwurf" : "Leer" : grades[key] || "Bewerten"}
@@ -107,7 +107,7 @@ export function TrialExam({exam, byId, save, open, finish, results, reset}) {
       <p>{ids.filter(k => !drafts[k]?.trim()).length} ohne Entwurf · {ids.filter(k => flags[k]).length} markiert</p>
       <ConfirmButton className="btn btn-ghost" label="Vorzeitig abgeben" confirmLabel="Antworten sperren und abgeben?" onConfirm={() => update({phase:"review", index:0})}/>
     </> : <>
-      <p>{complete ? "Die Einschätzungen aktualisieren deine lokale Wiederholungsliste." : "Schätze alle drei Aufgaben selbst ein."}</p>
+      <p>{complete ? "Die Einschätzungen aktualisieren deine lokale Wiederholungsliste." : "Schätze alle Aufgaben selbst ein."}</p>
       <button className="btn btn-primary" disabled={!complete} onClick={evaluate}>Auswertung anzeigen</button>
     </>}
   </Card>;

@@ -3,7 +3,7 @@
 import { isActive, isOpenHw } from "./data.js";
 import { offDay } from "./holidays.js";
 import { busyOn, toHM, toMin, windowsOf } from "./blocks.js";
-import { addDays, byTime, wdIdx } from "./util.js";
+import { addDays, byTime, wdIdx, isStudyBreak } from "./util.js";
 
 /** Dauer lesbar: „45 min“, „1,5 h“, „1 h 20 min“ */
 export function fmtSpan(min) {
@@ -34,6 +34,7 @@ export function dayStrip(data, date, now, today = date) {
  * @returns {{ from: string, to: string | null, minutes: number, now: boolean } | null}
  */
 export function nextGap(data, date, now, { min = 30, until = "22:00" } = {}) {
+  if (isStudyBreak(data,date)) return null;
   const iv = busyOn(data, date).map((b) => [toMin(b.start), toMin(b.end || b.start)]).sort((a, b) => a[0] - b[0]);
   const start = toMin(now), end = toMin(until);
   if (data.settings?.studyWindows) {

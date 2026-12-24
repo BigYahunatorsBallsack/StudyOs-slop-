@@ -1,5 +1,5 @@
 import { toMin, toHM, personalBusy, windowsOf, freeGaps } from "./blocks.js";
-import { addDays, iso, wdIdx, byTime } from "./util.js";
+import { addDays, iso, wdIdx, byTime, isStudyBreak } from "./util.js";
 import { DONE_HW } from "./constants.js";
 
 export const minutesOf = b => Math.max(0, toMin(b.end) - toMin(b.start));
@@ -51,7 +51,7 @@ export function studySlots(data, duration, now = new Date(), homeworkId = "", li
   for (let i = 0; i < 14 && slots.length < limit; i++) {
     const date = addDays(today, i);
     if (task?.due && date > task.due) break;
-    if (data.exams.some(e => e.date === date && !e.time)) continue;
+    if (isStudyBreak(data,date) || data.exams.some(e => e.date === date && !e.time)) continue;
     const line = data.settings.studyWindows?.[wdIdx(date)];
     if (!line) continue;
     let windows;

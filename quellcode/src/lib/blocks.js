@@ -1,7 +1,7 @@
 /* Lernblöcke: geplante Lernzeit in freien Lücken zwischen Lehrveranstaltungen */
 import { flexible, rankedTasks } from "./priorities.js";
 import { parseWatch } from "./tum.js";
-import { addDays, iso, pad2, wdIdx, fmtMin, fmtShort } from "./util.js";
+import { addDays, iso, pad2, wdIdx, fmtMin, fmtShort, isStudyBreak } from "./util.js";
 
 export const toMin = (hm) => { const [h, m] = String(hm || "0:0").split(":").map(Number); return (h || 0) * 60 + (m || 0); };
 export const toHM = (min) => `${pad2(Math.floor(min / 60))}:${pad2(min % 60)}`;
@@ -54,7 +54,7 @@ export function suggestBlocks(data, days, now = new Date()) {
   const today = iso(now), nowMin = now.getHours() * 60 + now.getMinutes();
   const out = [];
   for (const date of days) {
-    if (date < today || wdIdx(date) > 4) continue;
+    if (date < today || isStudyBreak(data,date) || wdIdx(date) > 4) continue;
     if (!data.sessions.some((s) => s.date === date && !s.cancelled)) continue;
     const first = Math.min(...data.sessions.filter((s) => s.date === date && !s.cancelled).map((s) => toMin(s.start)));
     const gaps = freeGaps(busyOn(data, date), { from: toHM(Math.max(first, date === today ? Math.ceil((nowMin + 5) / 15) * 15 : 0)) });
@@ -109,6 +109,20 @@ function recordings(data, modules, today) {
     .sort((a,b) => (a.date+a.start).localeCompare(b.date+b.start));
 }
 
+// Nur bereits fällige Wiederholungen umsortieren. Bei Gleichstand zählt das ältere Datum.
+function takeReview(queue, date, focusWeak) {
+  if (!queue.length || queue[0].practice.due > date) return null;
+  let best = 0;
+  if (focusWeak) {
+    const score = ({practice:p}) => (p.level ?? 0)*4 - (Array.isArray(p.history) ?
+      p.history.slice(-3).filter(h => h?.mistake).length : 0);
+    for (let i=1; i<queue.length && queue[i].practice.due<=date; i++) {
+      if (score(queue[i])<score(queue[best])) best=i;
+    }
+  }
+  return queue.splice(best,1)[0];
+}
+
 export function personalBlocks(data, days, now = new Date(), skip = (_time) => false) {
   const today = iso(now), curr = Math.ceil((now.getHours() * 60 + now.getMinutes()) / 15) * 15;
   const modules = data.modules.filter((m) => !m.archived && (!m.status || m.status === "belegt"));
@@ -123,7 +137,7 @@ export function personalBlocks(data, days, now = new Date(), skip = (_time) => f
   for (const b of existing) if (b.homeworkId && b.date >= addDays(today,-4)) count(counts,b.homeworkId);
   let rotate = 0;
   for (const date of new Set(days)) {
-    if (date < today || data.exams.some(e => e.date === date && !e.time)) continue;
+    if (date < today || isStudyBreak(data,date) || data.exams.some(e => e.date === date && !e.time)) continue;
     let ranges;
     try { ranges = windowsOf(data.settings.studyWindows[wdIdx(date)]); } catch { continue; }
     const busy = personalBusy(data,date);
@@ -145,7 +159,7 @@ export function personalBlocks(data, days, now = new Date(), skip = (_time) => f
           const h = !win.reserve && upcoming.find(h => h.due <= addDays(date, 4) &&
             (h.due > date || (h.due === date && (h.dueTime || "23:59") >= time.end)) &&
             (daily.get(h.id) || 0) < 3 && (counts.get(h.id) || 0) < 6);
-          const topic = !h && queue[0]?.practice.due <= date && queue.shift();
+          const topic = !h && takeReview(queue,date,data.settings.focusWeak);
           const watchIndex = !h && !topic && !win.reserve ? watches.findIndex(w => w.date < date && w.minutes + 10 <= length) : -1;
           const watch = watchIndex < 0 ? null : watches.splice(watchIndex,1)[0];
           const exam = !h && !topic && !watch && !win.reserve && data.exams.filter(e => active.has(e.moduleId) && e.date > date && e.date <= addDays(date, 10)).sort((a,b) => a.date.localeCompare(b.date))[0];
