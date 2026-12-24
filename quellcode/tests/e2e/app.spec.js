@@ -12,13 +12,9 @@ const onWeekday = async (page) => {
   const d = new Date();
   if (d.getDay() % 6 === 0) { d.setDate(d.getDate() + (d.getDay() === 6 ? 2 : 1)); d.setHours(10, 0, 0, 0); await page.clock.setSystemTime(d); }
 };
-/* Werktag um 10 Uhr: was von der Tageszeit abhängt (z. B. „Als Nächstes“), steht dann sicher da */
-const onWeekdayMorning = async (page) => {
-  const d = new Date();
-  if (d.getDay() % 6 === 0) d.setDate(d.getDate() + (d.getDay() === 6 ? 2 : 1));
-  d.setHours(10, 0, 0, 0);
-  await page.clock.setSystemTime(d);
-};
+/* Diese Tests setzen stattfindende Lehrveranstaltungen voraus. Auch ein Wochentag
+   kann in die Weihnachtspause fallen. Die Uhr läuft für Rückgängig und Animationen weiter. */
+const onLectureDay = page => page.clock.install({ time: new Date('2026-10-20T10:00:00+02:00') });
 test.beforeEach(async ({ page }) => {
   await page.route('https://tum-dev.github.io/**', (r) => r.fulfill({ json: MENSA }));
   await page.route('https://api.open-meteo.com/**', (r) => r.fulfill({ json: [] })); /* Wetter: nie ins Netz */
@@ -408,6 +404,7 @@ test('Wochenraster: Maus kurz über Termin zeigt Karte, dort abhaken; Klick öff
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 }, locale: 'de-DE' });
   await ctx.route('https://api.open-meteo.com/**', (r) => r.fulfill({ json: [] }));
   const page = await ctx.newPage();
+  await onLectureDay(page);
   await loadDemo(page);
   await sessionToday(page, '00:05', '00:06');
   await nav(page, 'Woche').click();
@@ -485,6 +482,7 @@ test('Wochenraster auf dem Handy: Antippen öffnet die Karte statt des Formulars
 });
 
 test('Heute: Tagesplan mit Dreifach-Schalter und Checkliste zum Abhaken', async ({ page }) => {
+  await onLectureDay(page);
   await loadDemo(page);
   await sessionToday(page, '00:05', '00:06');
   await nav(page, 'Heute').click();
@@ -502,6 +500,7 @@ test('Heute: Tagesplan mit Dreifach-Schalter und Checkliste zum Abhaken', async 
 });
 
 test('Module zusammenführen: Vorschlag, Obermodul wählen, Rückgängig', async ({ page }) => {
+  await onLectureDay(page);
   await page.goto('./');
   await page.evaluate(async () => {
     const t = new Date().toLocaleDateString('sv-SE');
@@ -909,7 +908,8 @@ test('Knopf auf „Als Nächstes“ bleibt nach dem Antippen in der Modulfarbe (
 });
 
 test('Heute: Aufzeichnung direkt aus der Nachbereitung, Abschnitte einklappen; Retro-Animationen umschalten', async ({ page }) => {
-  await onWeekdayMorning(page);
+  await onLectureDay(page);
+  await page.route('https://tum-dev.github.io/**', r => r.fulfill({ json: { days: [{ ...MENSA.days[0], date: '2026-10-20' }] } }));
   await loadDemo(page);
   await expect.poll(async () => (await stored(page))?.modules?.length ?? 0).toBeGreaterThan(0);
   await page.evaluate(async () => {
@@ -1468,7 +1468,7 @@ test('Feiertage: Termin an Allerheiligen fällt aus, Rückgängig holt ihn zurü
 });
 
 test('Stundenplan-Änderung erscheint auf Heute, „Verstanden“ blendet sie aus', async ({ page }) => {
-  await onWeekday(page);
+  await onLectureDay(page);
   await page.goto('./');
   await page.evaluate(async () => {
     const t = new Date(); t.setDate(t.getDate() + 2);
