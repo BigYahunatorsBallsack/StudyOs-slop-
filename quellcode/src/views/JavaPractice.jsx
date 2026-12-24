@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { norm } from "../lib/quickadd.js";
 import { Card } from "../ui/primitives.jsx";
 import { PlanLesson } from "./PlanLesson.jsx";
+import { javaWarmup } from "../lib/blockTraining.js";
 import { subjectOf } from "../lib/workbooks.js";
 import { javaTasks } from "./javaTasks.js";
 
@@ -36,6 +37,7 @@ export function JavaPractice({ open, db, exercise, preferred, planned }) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
   const [single, setSingle] = useState(exercise >= 0);
+  const warmup=single && javaWarmup(javaTasks[exercise]?.name);
   const words = norm(query).split(/\s+/).filter(Boolean);
   const searching = words.length || filter !== "all";
   const order = single ? [exercise] : javaTasks.map((_,i) => i).filter(i => {
@@ -67,7 +69,10 @@ export function JavaPractice({ open, db, exercise, preferred, planned }) {
       <h2 className="section-title">Java-Training · 22 Aufgaben</h2>
       {single ? <button className="link-btn" onClick={() => setSingle(false)}>Alle Aufgaben anzeigen</button> :
       <p>Wähle eine Aufgabe für eine Stunde. Beginne mit der Vorübung. Schreibe dann eine eigene Java-Methode für das Original und teste sie auch mit einem Grenzfall. Für die Abgabe auf der jeweiligen Plattform brauchst du ein Konto.</p>}
-      <button className="btn btn-ghost" onClick={()=>db.train({view:"javaLab",skill:"count",subject:"EIDIP"})}>Java-Spielplatz öffnen</button>
+      <button className="btn btn-ghost" onClick={()=>db.train(warmup && planned && db.workbook?.block ?
+        {practiceBlock:db.workbook.block.id} : {view:"javaLab",skill:warmup || "count",subject:"EIDIP"})}>
+        {warmup?"Passende Java-Vorübung":"Java-Spielplatz öffnen"}
+      </button>
       {!single && downloads}
       <details>
         <summary>{single ? "Übungsdateien und IntelliJ" : "In IntelliJ starten"}</summary>

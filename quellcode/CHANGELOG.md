@@ -2,6 +2,11 @@
 
 ## Unveröffentlicht
 
+## 3.6.0
+- **Direkt aus dem Lernblock üben** – Starte eine passende Aufgabe aus dem Kalender, schlage die Theorie nach und springe zum Lerntag zurück.
+- **Weiterüben und wiederholen** – Beweisschritte, Eingaben, Hinweise und der Stand des ERA-Simulators bleiben im Browser erhalten. Das Training schlägt Wiederholungen nach einem, drei oder sieben Tagen vor.
+- **Vier neue Aufgabentypen** – Übe Überschneidungen von Mengen, überlappende Bitmuster, Speicherzugriffe und das Entfernen von Listenelementen.
+
 ## 3.5.0
 - **Offline üben** – Acht Aufgabentypen mit wechselnden Werten, vier geführte DS-Beweise und ein ERA-Simulator mit Einzelschritten ergänzen das Training.
 - **Java-Spielplatz** – Schreibe Code für sechs Array-Aufgaben. Der Browser prüft eine Java-Teilmenge mit je 14 Testfällen. Für das JDK gibt es einen Export mit Tests.

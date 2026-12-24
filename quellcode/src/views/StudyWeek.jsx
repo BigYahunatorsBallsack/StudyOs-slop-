@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { WD, WD_LONG } from "../lib/constants.js";
 import { fmtMin, fmt, iso, nowHM, wdIdx } from "../lib/util.js";
 import { isReserve, minutesOf, missed, studyWeek } from "../lib/agenda.js";
@@ -9,7 +9,14 @@ import { MaterialLink } from "../ui/StudyActions.jsx";
 import { Card } from "../ui/primitives.jsx";
 import { Select } from "../ui/select.jsx";
 
-function StudyRow({ db, b, late }) {
+function StudyRow({ db, b, late, target }) {
+  const focus=useRef(null);
+  useLayoutEffect(()=>{
+    if (target) {
+      focus.current.focus({preventScroll:true});
+      focus.current.scrollIntoView({block:"center"});
+    }
+  },[target]);
   const mod = db.mod(b.moduleId);
   const name = subjectOf(mod) || shortName(mod?.name) || "Lernblock";
   const length = minutesOf(b);
@@ -20,7 +27,7 @@ function StudyRow({ db, b, late }) {
       <span aria-hidden="true">{b.done && "✓"}</span>
     </button>
     <div>
-      <button className="study-edit" onClick={edit}>
+      <button ref={focus} className="study-edit" onClick={edit}>
         <span className="study-meta"><b>{b.start}–{b.end}</b> · {name}
           {late && <em> · verpasst</em>}{b.done && " · erledigt"}</span>
         <span className={b.done ? "line-through" : ""}>{b.title}</span>
@@ -39,8 +46,9 @@ const labels = { open:"Offen", missed:"Verpasst", reserve:"Reserve", all:"Alle" 
 export function StudyWeek({ db, days }) {
   const { blocks, modules } = db.data;
   const today = iso(), time = nowHM();
-  const [picked, setPicked] = useState("");
-  const [status, setStatus] = useState("open");
+  const [target] = useState(() => days.includes(db.planTarget?.date) ? db.planTarget : null);
+  const [picked, setPicked] = useState(target?.date || "");
+  const [status, setStatus] = useState(target ? "all" : "open");
   const [subject, setSubject] = useState("");
   const ids = useMemo(() => new Set(blocks?.filter(b => days.includes(b.date)).map(b => b.moduleId)), [blocks, days]);
   const available = modules.filter(m => ids.has(m.id));
@@ -102,7 +110,7 @@ export function StudyWeek({ db, days }) {
         <h3>{d.date === today ? "Heute" : WD_LONG[wdIdx(d.date)]} · {d.date.slice(8)}.{d.date.slice(5,7)}.</h3>
         <span>{fmtMin(d.rows.reduce((sum,b) => sum + minutesOf(b),0))}{d.rows.every(isReserve) ? " Reserve" : ""}</span>
       </div>
-      <ul>{d.rows.map(b => <StudyRow key={b.id} b={b} db={db} late={missed(b,today,time)} />)}</ul>
+      <ul>{d.rows.map(b => <StudyRow key={b.id} target={!!target?.id && target.id===b.id} b={b} db={db} late={missed(b,today,time)} />)}</ul>
     </section>)}
   </div>;
 }

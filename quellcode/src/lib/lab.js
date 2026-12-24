@@ -1,6 +1,6 @@
 import { kinds, proofs } from "./variants.js";
 import { challenges } from "./javaTasks.js";
-import { iso, validDate } from "./util.js";
+import { iso, validDate, addDays } from "./util.js";
 
 export const skills = [
   ...kinds.map(([id,subject,title,book])=>({id,subject,title,book,view:"generator"})),
@@ -13,15 +13,30 @@ export function addResult(history, id, result, day=iso()) {
   return {...history,[id]:[...prior, {day,result}].slice(-10)};
 }
 export function readLab(raw) {
-  const history={}, javaDrafts={}, javaStatus={};
+  const history={}, javaDrafts={}, javaStatus={}, pendingLab={};
   for (const {id,view} of skills) {
+    const q=raw.pendingLab?.[id];
+    if (view!=="javaLab" && Number.isInteger(q?.seed) && q.seed>=0 && q.seed<=4294967295) {
+      const step=view==="proof" && Number.isInteger(q.step) && q.step>=0 && q.step<=4?q.step:0;
+      pendingLab[id]={
+        seed:q.seed,step,
+        misses:[0,1,2,3].filter(i=>i<=step && Array.isArray(q.misses) && q.misses.includes(i)),
+        draft:typeof q.draft==="string"?q.draft.slice(0,2000):"",
+        input:typeof q.input==="string"?q.input.slice(0,14):"",
+        help:q.help===true,
+      };
+    }
     const attempts=raw.history?.[id];
     if (Array.isArray(attempts)) history[id]=attempts.filter(x=>["solo","help","miss"].includes(x?.result) &&
       typeof x.day==="string" && validDate(x.day)).slice(-10).map(({day,result})=>({day,result}));
     if (view==="javaLab" && ["hint","solo","help","miss"].includes(raw.javaStatus?.[id])) javaStatus[id]=raw.javaStatus[id];
     if (view==="javaLab" && typeof raw.javaDrafts?.[id]==="string") javaDrafts[id]=raw.javaDrafts[id].slice(0,6000);
   }
-  return {history,javaDrafts,javaStatus,skill:skills.find(x=>x.id===raw.skill)?.id || ""};
+  const pos=raw.cpu;
+  const cpu=Array.isArray(pos?.values) && pos.values.length===2 &&
+    pos.values.every(v=>Number.isInteger(v) && v>=0 && v<=31) && Number.isInteger(pos.n) && pos.n>=0 && pos.n<=15 ?
+    {values:pos.values,n:pos.n} : null;
+  return {history,javaDrafts,javaStatus,pendingLab,cpu,skill:skills.find(x=>x.id===raw.skill)?.id || ""};
 }
 export function progress(history, subject) {
   const list=skills.filter(s=>subject==="Gemischt" || s.subject===subject).map(s=>{
@@ -33,9 +48,31 @@ export function progress(history, subject) {
     const gaps=recent.length-solo.length;
     const rank=!last?2:stable?4:last.result==="solo"?3:gaps>=2?0:1;
     const status=["Wiederholt unsicher","Mit Hilfe oder offen","Noch nicht geprüft","Selbst gelöst","Gefestigt"][rank];
-    return {...s,rank,status,attempts:recent,solo:solo.length};
+    const due=last ? addDays(last.day,stable?7:last.result==="solo"?3:1) : "";
+    return {...s,rank,status,attempts:recent,solo:solo.length,due};
   });
   return list.sort((a,b)=>a.rank-b.rank);
+}
+
+export function reviewQueue(history,subject,today=iso()) {
+  return progress(history,subject).filter(s=>s.due && s.due<=today)
+    .sort((a,b)=>a.rank-b.rank || a.due.localeCompare(b.due));
+}
+
+export function targetSkill(id) {
+  return id==="processor" ? {view:id,skill:""} : {view:skills.find(s=>s.id===id).view,skill:id};
+}
+
+export function lessonStart(state,lesson) {
+  const available=progress(state.history,lesson.subject).filter(s=>lesson.skills.includes(s.id));
+  const pending=lesson.skills.find(id=>state.pendingLab[id] || (state.javaDrafts[id]!==undefined &&
+    (!state.javaStatus[id] || state.javaStatus[id]==="hint")));
+  const firstDue=reviewQueue(state.history,lesson.subject).find(s=>lesson.skills.includes(s.id));
+  const weak=available.find(s=>s.rank<2);
+  const next=lesson.skills.find(id=>available.some(s=>s.id===id && s.rank===2));
+  const preferred=lesson.skills[0];
+  const id=pending || firstDue?.id || weak?.id || (preferred==="processor"?preferred:next) || preferred;
+  return targetSkill(id);
 }
 
 // Ein Takt pro Momentaufnahme. Alle Werte bleiben lokal, auch beim Zurückspulen.

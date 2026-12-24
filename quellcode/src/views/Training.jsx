@@ -1,11 +1,14 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Lab, LabLinks } from "./Lab.jsx";
-import { labViews, addResult } from "../lib/lab.js";
+import { labViews, addResult, skills, targetSkill, reviewQueue } from "../lib/lab.js";
+import { linkedBlock } from "../lib/blockTraining.js";
+import { fmtShort } from "../lib/util.js";
+import { blockDone } from "../lib/blocks.js";
 import { Card, ConfirmButton } from "../ui/primitives.jsx";
 import { Select } from "../ui/select.jsx";
 import { FAILURES } from "../lib/coach.js";
 import { recordAttempt, subjectOf } from "../lib/workbooks.js";
-import { assess, catalog, expire, makeExam, needsWork, rankTasks, ratings, restore, subjects, trainingKey } from "../lib/training.js";
+import { assess, catalog, expire, enterTraining, makeExam, needsWork, rankTasks, ratings, restore, subjects, trainingKey } from "../lib/training.js";
 import { books } from "./workbooks.js";
 import { cases } from "./trainingMaterial.js";
 import { Draft, Prompt, Solution, TrialExam } from "./TrialExam.jsx";
@@ -25,7 +28,7 @@ function Session({ db, storageKey }) {
   const [state, setState] = useState(() => {
     let raw;
     try { raw = localStorage.getItem(storageKey); } catch { /* im Arbeitsspeicher weiter */ }
-    return { ...restore(raw, tasks), ...db.trainingRequest };
+    return enterTraining(restore(raw, tasks), db.trainingRequest, db.data);
   });
   const [failed, setFailed] = useState(false);
   const target = useRef(null);
@@ -47,9 +50,13 @@ function Session({ db, storageKey }) {
     target.current.focus({ preventScroll:true });
     target.current.scrollIntoView({ block:labViews.includes(view) ? "start" : "nearest" });
   }, [page]);
-  const home = () => change({view:"home"});
-  const open = id => change({view:"task", task:id});
+  const home = () => change({view:"home",blockLink:null});
+  const open = id => change({view:"task", task:id,blockLink:null});
   const read = book => { db.setWorkbook({id:book.id}); db.goLearn("hefte"); };
+  const linked=linkedBlock(db.data,state.blockLink);
+  const due=reviewQueue(state.history,subject);
+  const unfinished=skills.filter(s=>state.pendingLab[s.id] && (subject==="Gemischt" || subject===s.subject));
+  const next=unfinished[0] || due[0];
   const ranked = rankTasks(tasks, subject, db.data, results);
   const filtered = cases.filter(c => subject === "Gemischt" || books.find(b => b.id === c.book).subject === subject);
   const retry = ranked.filter(t => needsWork(results[t.id]?.result));
@@ -65,6 +72,7 @@ function Session({ db, storageKey }) {
       <span>{db.cloud.user ? "Konto" : "Gast"} · nur lokal</span>
     </div>
     {failed && <p role="alert">Speichern fehlgeschlagen. Kopiere deinen Entwurf vor dem Verlassen.</p>}
+    {linked && <BlockHeader db={db} linked={linked} state={state} change={change}/>}
     {view === "home" && <>
       <Card>
         <div className="study-pills" role="group" aria-label="Fach für das Training">
@@ -73,6 +81,10 @@ function Session({ db, storageKey }) {
         {exam && exam.phase !== "done" && <button className="wb-entry wb-resume" onClick={() => change({view:"exam"})}>
           <strong>{exam.phase === "write" && exam.end > Date.now() ? "Zur laufenden Probeklausur" : "Zur Auswertung"}</strong>
           <span>{exam.subject} · {exam.phase === "write" ? "Die Zeit läuft auch beim Verlassen weiter." : "Selbstbewertung fortsetzen"}</span>
+        </button>}
+        {next && <button className="wb-entry wb-resume" onClick={()=>change({...targetSkill(next.id),blockLink:null})}>
+          <strong>{unfinished.length ? "Weiterüben" : "Wiederholung fällig"} · {next.title}</strong>
+          <span>{next.subject} · {unfinished.length>0 ? unfinished.length+" angefangen · " : ""}{due.length} fällig</span>
         </button>}
         <LabLinks subject={subject} history={state.history} open={view=>change({view,skill:""})}/>
         <p className="wb-label">Übungsrunde · ca. 15 Minuten</p>
@@ -99,10 +111,18 @@ function Session({ db, storageKey }) {
         <p className="text-sm">Entwürfe und Bewertungen bleiben in diesem Browser. Nur ausdrücklich übernommene Versuche gehen an den Lerncoach.</p>
       </Card>
     </>}
-    {labViews.includes(view) && <Lab state={state} change={change}
-      record={(id,result)=>change({history:addResult(state.history,id,result)})}
+    {labViews.includes(view) && <Lab state={state} change={change} linked={linked}
+      record={(id,result)=>{
+        const pendingLab={...state.pendingLab};
+        delete pendingLab[id];
+        change({history:addResult(state.history,id,result),pendingLab});
+      }}
       coach={(id,result)=><CoachEntry db={db} book={books.find(b=>b.id===id)}
         result={result==="solo"?"Selbst gelöst":result==="help"?"Mit Hinweis":"Noch offen"}/>}/>}
+    {view === "occupied" && <Card title="Probeklausur gespeichert">
+      <p>Für {exam.subject} liegt bereits eine Probeklausur vor. Schließe diese ab und setze sie nach der Auswertung zurück, bevor du mit {subject} beginnst.</p>
+      <button className={primary} onClick={()=>change({view:"exam",blockLink:null,subject:exam.subject})}>Gespeicherte Klausur öffnen</button>
+    </Card>}
     {view === "setup" && <Card title={"Probeklausur · "+subject}>
       <p>Du hast 45 Minuten für drei oder 90 Minuten für sechs Aufgaben. Du kannst springen und Aufgaben markieren. Die Uhr läuft auch bei geschlossener App weiter.</p>
       <p>Bei Abgabe oder Zeitablauf werden die Antworten gesperrt. Vergleiche sie anschließend selbst mit den Lösungen. Es gibt keine Note.</p>
@@ -121,8 +141,39 @@ function Session({ db, storageKey }) {
       finish={() => change(view === "round" ? {view:"home",round:null} : {view:"list"})} read={read} />}
     {view === "exam" && <TrialExam exam={exam} byId={byId} save={patch => change({exam:{...exam,...patch}})}
       finish={results => change({results,exam:{...exam,phase:"done"}})} results={results} open={open}
-      reset={() => change({exam:null, view:"home"})} />}
+      reset={() => change({exam:null, view:linked?"setup":"home"})} />}
+    {linked && view!=="occupied" && <div className="block-end">
+      <p>{linked.block.done ? "Im Lernplan abgehakt." : "Der Lernblock bleibt offen, bis du ihn selbst abhakst."}</p>
+      <button className={ghost} aria-pressed={!!linked.block.done}
+        onClick={()=>db.patch("blocks",linked.block.id,blockDone(!linked.block.done))}>
+        {linked.block.done?"Lernblock wieder öffnen":"Lernblock als erledigt markieren"}
+      </button>
+    </div>}
   </div>;
+}
+
+function BlockHeader({db,linked,state,change}) {
+  const {block,lesson}=linked;
+  const java=lesson.id.startsWith("java-");
+  const read=()=>{
+    if (java) db.readBlock(block);
+    else {
+      db.setWorkbook({id:lesson.id,block,step:1,fromTraining:true});
+      db.goLearn("hefte");
+    }
+  };
+  return <section className="block-study" aria-label="Dein Lernblock">
+    <strong>{fmtShort(block.date)} · {block.start}–{block.end} · {lesson.title}</strong>
+    <div className="study-actions">
+      <button className="link-btn" onClick={()=>db.showStudyBlock(block)}>Zum Lernplan</button>
+      {lesson.id!=="exam" && <button className="link-btn" onClick={read}>{java?"Zur Originalaufgabe":"Zur Theorie"}</button>}
+      {lesson.skills.filter(id=>id!==(state.view==="processor"?"processor":state.skill)).map(id=>
+        <button key={id} className="link-btn" onClick={()=>change(targetSkill(id))}>
+          {id==="processor"?"ERA-Simulator":skills.find(s=>s.id===id).title}
+        </button>)}
+    </div>
+    {java && <p>Diese Vorübung trainiert die Idee der Originalaufgabe mit kleinen Arrays.</p>}
+  </section>;
 }
 
 function TaskList({ranked, retry, drafts, results, open}) {

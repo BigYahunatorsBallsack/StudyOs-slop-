@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Card, ConfirmButton } from "../ui/primitives.jsx";
 import { Select } from "../ui/select.jsx";
-import { saveFile } from "../lib/util.js";
+import { saveFile, fmtShort, iso } from "../lib/util.js";
 import { skills, progress, cpuTrace, operations, addResult } from "../lib/lab.js";
 import { question, nextSeed, proof, vertex } from "../lib/variants.js";
 import { challenges, checkJava, javaSource, testInputs } from "../lib/javaTasks.js";
@@ -19,9 +19,10 @@ export function LabLinks({subject,open,history}) {
   </div>;
 }
 
-function Summary({history,subject,open}) {
+function Summary({history,subject,open,pendingLab}) {
   const list=progress(history,subject);
   const known=list.filter(s=>s.rank!==2);
+  const today=iso();
   return <Card title="Klausurreife">
     <p className="wb-label">{subject} · Deine Übungsergebnisse</p>
     <div className="train-track">
@@ -37,46 +38,56 @@ function Summary({history,subject,open}) {
     </button>
     {list.map(s=><button key={s.id} className="wb-entry" onClick={()=>open(s.view,s.id)}>
       <strong>{s.subject} · {s.title}</strong>
-      <span>{s.status}{s.attempts.length>0 && " · "+s.solo+" von "+s.attempts.length+" selbst gelöst"}</span>
+      <span>{pendingLab[s.id]?"Angefangen · ":""}{s.status}{s.attempts.length>0 && " · "+s.solo+" von "+s.attempts.length+" selbst gelöst"}</span>
+      {s.due && <span>{s.due<=today?"Wiederholung fällig":"Wiederholen am "+fmtShort(s.due)}</span>}
     </button>)}
   </Card>;
 }
 
-export function Lab({state,change,record,coach}) {
+export function Lab({state,change,record,coach,linked}) {
   const {subject,view,history,skill}=state;
-  const open=(view,skill="")=>change({view,skill});
-  if (view==="progress") return <Summary {...{history,subject,open}}/>;
-  if (view==="processor") return <Processor/>;
+  const open=(view,skill="")=>change({view,skill,blockLink:null});
+  if (view==="progress") return <Summary {...{history,subject,open}} pendingLab={state.pendingLab}/>;
+  if (view==="processor") return <Processor position={state.cpu} save={cpu=>change({cpu})}/>;
   const items=skills.filter(s=>s.view===view && (subject==="Gemischt" || s.subject===subject));
   const active=items.find(s=>s.id===skill) || items[0];
   if (!active) return <Card>Wähle im Training ein passendes Fach.</Card>;
   const {id}=active;
   const info={generator:"Aufgabengenerator",proof:"DS-Beweistrainer",javaLab:"Java-Spielplatz"};
   return <Card title={info[view]}>
-    <Select aria-label="Übung auswählen" className="field w-full" value={id} onChange={e=>open(view,e.target.value)}>
+    {linked ? <h3>{active.title}</h3> : <Select aria-label="Übung auswählen" className="field w-full" value={id} onChange={e=>open(view,e.target.value)}>
       {items.map(s=><option key={s.id} value={s.id}>{s.subject} · {s.title}</option>)}
-    </Select>
+    </Select>}
     {view==="javaLab" ? <Editor key={id} task={challenges.find(t=>t.id===id)} draft={state.javaDrafts[id]}
       status={state.javaStatus[id]}
       edit={(code,status=state.javaStatus[id])=>change({javaDrafts:{...state.javaDrafts,[id]:code},javaStatus:{...state.javaStatus,[id]:status}})}
       report={r=>change({history:addResult(history,id,r),javaStatus:{...state.javaStatus,[id]:r}})}/> :
-      <Variants key={id} skill={active} record={record} coach={coach}/>}
+      <Variants key={id} skill={active} record={record} coach={coach} pending={state.pendingLab[id]}
+        save={draft=>change({pendingLab:{...state.pendingLab,[id]:draft}})}/>}
     <button className="link-btn" onClick={()=>open("progress")}>Klausurreife ansehen</button>
   </Card>;
 }
 
-function Variants({skill,record,coach}) {
-  const [seed,setSeed]=useState(randomSeed);
+function Variants({skill,record,coach,pending,save}) {
+  const [seed,setSeed]=useState(()=>pending?.seed ?? randomSeed());
+  const finished=useRef(false);
+  function remember(patch) {
+    if (!finished.current) save({...pending,seed,...patch});
+  }
   const isProof=skill.view==="proof";
   const Component=isProof?Proof:Quiz;
   const target=useRef(null);
   function fresh() {
-    setSeed(s=>isProof?(s+2654435769)>>>0:nextSeed(skill.id,s));
+    const next=isProof?(seed+2654435769)>>>0:nextSeed(skill.id,seed);
+    finished.current=false;
+    setSeed(next);
+    save({seed:next});
     target.current.focus();
     target.current.scrollIntoView({block:"start"});
   }
   return <div ref={target} tabIndex={-1} className="lab-variant">
-    <Component key={seed} id={skill.id} seed={seed} report={result=>record(skill.id,result)}
+    <Component key={seed} id={skill.id} seed={seed} pending={pending} remember={remember}
+      report={result=>{finished.current=true;record(skill.id,result);}}
       coach={result=>coach(skill.book,result)}/>
     <div className="wb-nav"><button className={primary} onClick={fresh}>{isProof?"Beweis neu beginnen":"Neue Variante"}</button></div>
   </div>;
@@ -104,9 +115,9 @@ function Graph({edges}) {
   </figure>;
 }
 
-function Numeric({prompt,answer,hint,steps,report,coach,assisted=false}) {
-  const [input,setInput]=useState("");
-  const [help,setHelp]=useState(false);
+function Numeric({prompt,answer,hint,steps,report,coach,assisted=false,pending,remember}) {
+  const [input,setInput]=useState(pending?.input || "");
+  const [help,setHelp]=useState(!!pending?.help);
   const [error,setError]=useState("");
   const [result,setResult]=useState("");
   function submit(e) {
@@ -121,11 +132,11 @@ function Numeric({prompt,answer,hint,steps,report,coach,assisted=false}) {
     <form onSubmit={submit}>
       <label className="block">{prompt}
         <input type="text" className="field w-full mt-2" autoComplete="off" maxLength={14} disabled={!!result}
-          value={input} onChange={e=>{setInput(e.target.value.replace(/−/g,"-"));setError("");}}/>
+          value={input} onChange={e=>{const value=e.target.value.replace(/−/g,"-");setInput(value);remember({input:value});setError("");}}/>
       </label>
       {error && <p role="alert">{error}</p>}
       {!result && <div className="wb-nav">
-        <button type="button" className={ghost} disabled={help} onClick={()=>setHelp(true)}>Hinweis</button>
+        <button type="button" className={ghost} disabled={help} onClick={()=>{setHelp(true);remember({help:true});}}>Hinweis</button>
         <button type="submit" className={primary}>Antwort prüfen</button>
       </div>}
     </form>
@@ -140,22 +151,22 @@ function Numeric({prompt,answer,hint,steps,report,coach,assisted=false}) {
   </>;
 }
 
-function Quiz({id,seed,report,coach}) {
+function Quiz({id,seed,report,coach,pending,remember}) {
   const q=question(id,seed);
   return <>
     <p>{q.prompt}</p>
     {q.edges && <Graph edges={q.edges}/>}
     {q.code && <pre>{q.code}</pre>}
-    <Numeric {...q} prompt="Dein Ergebnis" report={report} coach={coach}/>
+    <Numeric {...q} prompt="Dein Ergebnis" pending={pending} remember={remember} report={report} coach={coach}/>
   </>;
 }
 
-function Proof({id,seed,report,coach}) {
+function Proof({id,seed,report,coach,pending,remember}) {
   const {goal,parts,gap,answer,why}=proof(id,seed);
-  const [step,advance]=useState(0);
-  const [misses,miss]=useState([]);
+  const [step,advance]=useState(pending?.step || 0);
+  const [misses,miss]=useState(pending?.misses || []);
   const part=parts[step];
-  const [draft,setDraft]=useState("");
+  const [draft,setDraft]=useState(pending?.draft || "");
   const heading=useRef(null);
   useEffect(()=>{ if (step) heading.current.focus(); },[step]);
   return <>
@@ -168,17 +179,20 @@ function Proof({id,seed,report,coach}) {
       <p>Welche Zeile führt den Beweis weiter?</p>
       {((seed>>step)&1?[2,1]:[1,2]).map((v,i)=>
         <button key={step+"-"+i} className="train-line" disabled={v===2 && misses.includes(step)}
-          onClick={()=>v===1 ? advance(step+1) : miss([...misses,step])}>
+          onClick={()=>{
+            if (v===1) { advance(step+1); remember({step:step+1}); }
+            else { miss([...misses,step]); remember({misses:[...misses,step]}); }
+          }}>
           <span>{i?"B":"A"}</span>{part[v]}
         </button>)}
       {misses.includes(step) && <p className="train-answer" role="status">{part[3]}</p>}
     </> : <>
       <p>{gap}</p>
-      <Numeric prompt="Deine Zahl" answer={answer} hint={why} steps={[why]} assisted={misses.length>0} report={report} coach={coach}/>
+      <Numeric prompt="Deine Zahl" pending={pending} remember={remember} answer={answer} hint={why} steps={[why]} assisted={misses.length>0} report={report} coach={coach}/>
       <label>Eigene Begründung für den schwierigsten Schritt
-        <textarea className="field w-full" value={draft} onChange={e=>setDraft(e.target.value)} rows={3}/>
+        <textarea className="field w-full" maxLength={2000} value={draft} onChange={e=>{setDraft(e.target.value);remember({draft:e.target.value});}} rows={3}/>
       </label>
-      <p className="text-sm">Vergleiche mit dem Beweis oben. Dieser Freitext bleibt nur bis zum Aufgabenwechsel geöffnet und wird nicht bewertet.</p>
+      <p className="text-sm">Vergleiche mit dem Beweis oben. Deine Begründung wird bis zur Antwortprüfung lokal zwischengespeichert. Du bewertest sie selbst.</p>
     </>}
   </>;
 }
@@ -249,16 +263,16 @@ function Editor({task,draft,edit,report,status}) {
   </>;
 }
 
-function Processor() {
-  const [values,set]=useState([7,5]);
-  const [n,move]=useState(0);
+function Processor({position,save}) {
+  const {values,n}=position || {values:[7,5],n:0};
+  const move=n=>save({values,n});
   const frames=cpuTrace(...values);
   const {phase,op,signal,why,values:r,changed}=frames[n];
   return <Card title="ERA-Simulator">
     <p>Ein Leseport, fünf Register und ein Speicherwort. Ändere die Operanden und verfolge jede Flanke.</p>
     <div className="lab-operands">{values.map((v,i)=><label key={i}>x{i+2} = {v}
       <input type="range" min={0} max={31} value={v} aria-label={"Startwert x"+(i+2)}
-        onChange={e=>{set(values.map((old,j)=>j===i?Number(e.target.value):old));move(0);}}/>
+        onChange={e=>{save({values:values.map((old,j)=>j===i?Number(e.target.value):old),n:0});}}/>
     </label>)}</div>
     <div className="train-track lab-program">{operations.map((label,j)=>
       <span key={j} aria-current={op===j?"step":undefined}>{label}</span>)}</div>

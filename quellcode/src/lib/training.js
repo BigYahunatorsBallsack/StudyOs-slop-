@@ -1,4 +1,5 @@
-import { readLab, labViews } from "./lab.js";
+import { blockLesson } from "./blockTraining.js";
+import { readLab, labViews, lessonStart } from "./lab.js";
 import { addDays, iso } from "./util.js";
 import { subjectOf, topicFor } from "./workbooks.js";
 
@@ -71,8 +72,24 @@ export function trainingKey(cloud) {
   return "studyos-training-v1:" + (cloud.user ? "user:" + cloud.user.id : "guest");
 }
 
+export function enterTraining(saved,request,data) {
+  if (!request) return saved;
+  const cleared={...saved,blockLink:null};
+  if (!request.practiceBlock) return {...cleared,...request};
+  const b=data.blocks?.find(b=>b.id===request.practiceBlock);
+  const lesson=blockLesson(data,b);
+  if (!lesson) return {...cleared,view:"home"};
+  const blockLink={id:b.id,moduleId:b.moduleId,lesson:lesson.id};
+  const subject=lesson.subject;
+  if (lesson.id==="exam") {
+    if (saved.exam && saved.exam.subject!==subject) return {...cleared,subject,view:"occupied",blockLink};
+    return {...cleared,blockLink,subject,view:saved.exam?"exam":"setup"};
+  }
+  return {...cleared,blockLink,subject,...lessonStart(saved,lesson)};
+}
+
 export function restore(raw, tasks, now = Date.now()) {
-  const empty = { history:{}, javaDrafts:{}, javaStatus:{}, skill:"", view: "home", subject: subjects[0], drafts: {}, results: {}, cases: {} };
+  const empty = { history:{}, javaDrafts:{}, javaStatus:{}, pendingLab:{}, blockLink:null, skill:"", view: "home", subject: subjects[0], drafts: {}, results: {}, cases: {} };
   const valid = id => tasks.some(t => t.id === id);
   const object = x => x && typeof x === "object" && !Array.isArray(x);
   try {
@@ -80,6 +97,9 @@ export function restore(raw, tasks, now = Date.now()) {
     if (!object(x)) return empty;
     Object.assign(empty, readLab(x));
     if (subjects.includes(x.subject)) empty.subject = x.subject;
+    const link=x.blockLink;
+    if (link && [link.id,link.moduleId,link.lesson].every(s=>typeof s==="string" && s.length<=150))
+      empty.blockLink={id:link.id,moduleId:link.moduleId,lesson:link.lesson};
     for (const t of tasks) {
       if (typeof x.drafts?.[t.id] === "string") empty.drafts[t.id] = x.drafts[t.id];
       const r = x.results?.[t.id];
@@ -97,6 +117,8 @@ export function restore(raw, tasks, now = Date.now()) {
         && subjects.includes(e.subject) && e.ids.every(id => typeof (e.drafts[id] ?? "") === "string"
           && (e.grades[id] === undefined || confidence.includes(e.grades[id])))
         && ["write","review","done"].includes(e.phase) && (e.phase !== "done" || summary(e).complete)) empty.exam = expire(e, now);
+    if (x.view==="setup" && !empty.exam) empty.view="setup";
+    if (x.view==="occupied" && empty.exam) empty.view="occupied";
     if (["list","bugs",...labViews].includes(x.view) || (["round","task","exam"].includes(x.view) && empty[x.view])) empty.view = x.view;
     return empty;
   } catch { return empty; }

@@ -49,7 +49,10 @@ export function WeekView({ db: source, compact = false }) {
   const db = { ...source, data: { ...source.data, homework: combinedHomework(source.data),
     sessions: showPlan ? source.data.sessions.filter(s => !flexible(s,source.data.settings)) : source.data.sessions } };
   const { data } = db, t = iso();
-  const [ws, setWs] = useState(weekStart(t));
+  const [ws, setWs] = useState(() => weekStart(!compact && db.planTarget?.date || t));
+  useEffect(() => {
+    if (!compact && db.planTarget) db.setPlanTarget(null);
+  }, [compact,db.planTarget]);
   const { weekMode: mode, setWeekMode: setMode } = db;
   const [month, setMonth] = useState(t.slice(0, 7));
   const days = React.useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(ws, i)), [ws]);

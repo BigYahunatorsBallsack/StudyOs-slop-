@@ -8,6 +8,10 @@ export const kinds = [
   ["cycles","ERA","Befehlstakte","takt"],
   ["trace","EIDIP","Schleife verfolgen","listen"],
   ["calls","EIDIP","Rekursive Aufrufe","rekursion"],
+  ["union","DS","Doppelt gezählte Elemente","zaehlen"],
+  ["bits","ERA","Überlappende Bitmuster","moore"],
+  ["load","ERA","Register nach Store und Load","register"],
+  ["listEdit","EIDIP","Elemente aus Listen entfernen","listen"],
 ];
 export const vertex = i => "ABCDEF"[i];
 
@@ -20,6 +24,51 @@ function numbers(seed) {
 }
 export function question(kind, seed) {
   const rand=numbers(seed);
+  if (kind==="union") {
+    const ab=rand(2,10), a=ab+rand(4,17), b=ab+rand(3,18), none=rand(0,9), n=a+b-ab+none;
+    return {prompt:"Von "+n+" Personen besuchen "+a+" das Tutorium, "+b+" die Vorlesung und "+ab+" beide Veranstaltungen. Wie viele besuchen keine der beiden?",
+      answer:none,hint:"In der Summe der beiden Gruppengrößen stecken einige Personen zweimal.",
+      steps:["Addiere die beiden Größen. "+a+" + "+b+" = "+(a+b)+".",
+        "Ziehe den Schnitt einmal ab. "+(a+b)+" − "+ab+" = "+(n-none)+" besuchen mindestens eine Veranstaltung.",
+        "Von allen "+n+" bleiben "+n+" − "+(n-none)+" = "+none+" übrig."]};
+  }
+  if (kind==="bits") {
+    const pattern=["101","010","111","000","1001","0110"][rand(0,5)];
+    const noise=()=>Array.from({length:rand(2,6)},()=>rand(0,1)).join("");
+    const stream=noise()+pattern+pattern.slice(1)+noise();
+    const starts=[];
+    for (let i=0;i<=stream.length-pattern.length;i++) if (stream.startsWith(pattern,i)) starts.push(i+1);
+    return {prompt:"Ein Moore-Automat erkennt "+pattern+". Wie oft ist der Ausgang nach dem Einlesen eines Bits 1? Er startet ohne Treffer. Überlappungen zählen.",
+      code:stream,answer:starts.length,hint:"Prüfe nach jedem Bit, ob die letzten "+pattern.length+" Bits dem Muster entsprechen. Gehe nach einem Treffer nur eine Stelle weiter.",
+      steps:["Nummeriere die Bits ab 1. Das Muster beginnt an diesen Stellen → "+starts.join(", ")+".",
+        "Nach diesen Bits liegt jeweils ein Treffer vor → "+starts.map(i=>i+pattern.length-1).join(", ")+".",
+        "Ein Endbit darf zugleich Teil eines neuen Treffers sein."]};
+  }
+  if (kind==="load") {
+    const a=rand(3,22), b=rand(1,12), off=rand(1,5)*4, extra=rand(1,8);
+    const same=!!rand(0,1), addr=100+off;
+    return {prompt:"x1 enthält 100, x2 enthält "+a+" und x3 enthält "+b+". Der Speicher ist anfangs null. Welchen Wert enthält x5 am Ende?",
+      code:"add  x4, x2, x3\nsw   x4, "+off+"(x1)\naddi x4, x4, "+extra+"\nlw   x5, "+(same?off:off+4)+"(x1)",
+      answer:same?a+b:0,hint:"Merke dir nach sw die Adresse und den Wert getrennt vom Register x4.",
+      steps:["add ergibt "+a+" + "+b+" = "+(a+b)+" in x4.",
+        "sw schreibt "+(a+b)+" an Byteadresse "+addr+". addi ändert danach nur x4 auf "+(a+b+extra)+".",
+        same?"lw liest dieselbe Adresse. x5 erhält den gespeicherten Wert "+(a+b)+".":"lw liest die Nachbaradresse "+(addr+4)+". Dort steht weiterhin 0."]};
+  }
+  if (kind==="listEdit") {
+    const t=rand(1,6), other=t+rand(1,4), n=rand(2,5);
+    const values=[other,...Array(n).fill(t),other,t,...Array(rand(1,4)).fill(t)];
+    const step=!!rand(0,1), xs=[...values], steps=[];
+    for (let i=0;i<xs.length;) {
+      const match=xs[i]===t;
+      if (match) xs.splice(i,1);
+      steps.push("i = "+i+(match?" · entfernen":" · behalten")+" → ["+xs.join(", ")+"]");
+      if (step || !match) i++;
+    }
+    return {prompt:"Wie oft steht "+t+" nach der Schleife noch in der veränderbaren ArrayList<Integer> xs?",
+      code:"// xs = ["+values.join(", ")+"]\nfor (int i = 0; i < xs.size(); "+(step?"i++":"")+") {\n    if (xs.get(i) == "+t+") xs.remove(i);"+(step?"":"\n    else i++;")+"\n}",
+      answer:xs.filter(x=>x===t).length,hint:"remove(i) entfernt das Element am Index i. Welche Position hat der Nachfolger danach?",
+      steps:[...steps,step?"Nach jedem Entfernen rückt der Nachfolger nach links. i++ überspringt ihn.":"Nach dem Entfernen bleibt i gleich. Dadurch prüfst du den Nachfolger ebenfalls."]};
+  }
   if (kind==="teams") {
     const n=rand(6,15), k=rand(2,4), lead=!!rand(0,1);
     const factors=Array.from({length:k},(_,i)=>n-i);

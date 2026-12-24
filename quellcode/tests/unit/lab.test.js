@@ -15,7 +15,7 @@ import { stampChanges, mergeData } from "../../src/lib/sync.js";
 
 describe("Übungen im Browser",()=>{
   it("verknüpft alle Übungen mit dem richtigen Fach und wechselt Varianten",()=>{
-    expect(new Set(skills.map(s=>s.id)).size).toBe(18);
+    expect(new Set(skills.map(s=>s.id)).size).toBe(22);
     for(const s of skills.filter(s=>s.book)) expect(books.find(b=>b.id===s.book)?.subject).toBe(s.subject);
     for(const [id] of kinds) for(let n=0;n<40;n++) {
       const seed=n*16177799, q=question(id,seed);

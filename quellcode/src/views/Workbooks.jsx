@@ -51,7 +51,7 @@ export function Workbooks({ db }) {
   useEffect(() => {
     if (requested) target.current?.scrollIntoView({ block: "start" });
   }, [requested, book, step, index, java, exercise]);
-  const choose = (b, phase = 0, part = 0) => db.setWorkbook({ id: b.id, moduleId: block?.moduleId || request?.moduleId, step: phase, index: part });
+  const choose = (b, phase = 0, part = 0) => db.setWorkbook({ id: b.id, moduleId: block?.moduleId || request?.moduleId, step: phase, index: part, fromTraining:request?.fromTraining });
   function togglePlace() {
     const next = marked ? null : { id: book.id, step, index };
     try {
@@ -106,6 +106,7 @@ export function Workbooks({ db }) {
     </Card> : <>
       <Card>
         <button className="link-btn" onClick={() => db.setWorkbook({})}>‹ Alle Lernhefte</button>
+        {request?.fromTraining && <button className="link-btn" onClick={()=>db.goLearn("training")}>Zurück zur Übung</button>}
         <p className="wb-label">{book.subject} · 2 × 60 min</p>
         <h2 className="section-title">{book.title}</h2>
         <p>{book.goal}</p>

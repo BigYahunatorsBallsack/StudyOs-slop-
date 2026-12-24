@@ -5,7 +5,7 @@ import { blockDone } from "./lib/blocks.js";
 import { COLL, COLLS, DATA_VERSION, DONE_HW } from "./lib/constants.js";
 import { buildWeeklySeries, emptyData } from "./lib/data.js";
 import { ENV } from "./lib/env.js";
-import { dayOf, diffDays, fmtMin, fmtShort, iso, uid } from "./lib/util.js";
+import { dayOf, diffDays, fmtMin, fmtShort, iso, uid, validDate } from "./lib/util.js";
 import { usePersistence } from "./app/usePersistence.js";
 import { useTheme } from "./app/useTheme.js";
 import { useTimer } from "./app/useTimer.js";
@@ -113,12 +113,24 @@ export default function App() {
   };
   const [moduleId, setModuleId] = useState(view0.tab === "module" ? view0.moduleId || null : null);
   const [learnTab, setLearnTab] = useState(view0.learn || "timer");
+  const [planVisit,setPlanVisit] = useState(0);
+  const [planTarget, setPlanTarget] = useState(null);
   const [trainingRequest, setTrainingRequest] = useState(null);
   const [workbook, setWorkbook] = useState(null);
   const [coachText, setCoachText] = useState("");
   useEffect(() => {
     const readPackage = () => {
       const hash = window.location.hash;
+      const day=hash.startsWith("#lernplan=") ? hash.slice("#lernplan=".length) : "";
+      if (hash==="#lernplan" || hash.startsWith("#lernplan=")) {
+        window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+        if (day && !validDate(day)) toast("Ungültiges Datum. Hier ist die aktuelle Lernwoche.");
+        setPlanTarget(validDate(day) ? {date:day} : null);
+        setPlanVisit(v=>v+1);
+        setWeekMode("plan");
+        goTab("woche");
+        return;
+      }
       if (hash === "#training") {
         window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
         setLearnTab("training");
@@ -579,6 +591,8 @@ export default function App() {
     workbook, setWorkbook, weekMode, setWeekMode,
     trainingRequest, setTrainingRequest,
     train: (request) => { setTrainingRequest(request); setLearnTab("training"); goTab("lernen"); },
+    planTarget, setPlanTarget,
+    showStudyBlock: block => { setPlanTarget({date:block.date,id:block.id}); setWeekMode("plan"); goTab("woche"); },
     goStudyPlan: () => { setWeekMode("plan"); goTab("woche"); },
     readBlock: block => { setWorkbook({ block }); setLearnTab("hefte"); setTab("lernen"); },
     data, coachText, clearPackage: () => setCoachText(""), getData: () => dataRef.current, mod: (id) => modMap[id], openForm, patch, change, toast, env: ENV, saveState, updateReady,
@@ -816,7 +830,7 @@ export default function App() {
           </div>
         ) : todayEl)}
         {tab === "module" && (moduleId && modMap[moduleId] ? <ModuleDetail db={db} id={moduleId} onBack={() => setModuleId(null)} /> : <ModuleList db={db} />)}
-        {tab === "woche" && <WeekView db={db} />}
+        {tab === "woche" && <WeekView key={planVisit} db={db} />}
         {tab === "lernen" && <Learn db={db} sub={learnTab} setSub={setLearnTab} timer={timerApi} cardFilter={cardFilter} setCardFilter={setCardFilter} />}
         {tab === "mehr" && <More db={db} sub={moreTab} setSub={setMoreTab} />}
         </div>

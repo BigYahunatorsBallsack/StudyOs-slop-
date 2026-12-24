@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { FreeTimes } from "./StudyActions.jsx";
+import { FreeTimes, PracticeLink } from "./StudyActions.jsx";
 import { WD } from "../lib/constants.js";
 import { PALETTE } from "../lib/constants.js";
 import { formDef } from "../lib/forms.js";
@@ -135,7 +135,10 @@ export function FormModal({ form, data, db, onSave, onDelete, onDeleteSeries, on
       ) : (
         <form onSubmit={submit} noValidate onPaste={onPaste} onDragOver={onDragOver} onDrop={onDrop}>
           {form.kind === "block" && !form.isNew && db?.readBlock && vals === initialValues.current &&
-            <button type="button" className="btn mb-3" onClick={() => { onClose(); db.readBlock(form.initial); }}>Lernhefte öffnen</button>}
+            <div className="flex flex-wrap gap-2 mb-3">
+              <PracticeLink db={db} block={form.initial} close={onClose} className="btn btn-primary" />
+              <button type="button" className="btn" onClick={() => { onClose(); db.readBlock(form.initial); }}>Lernhefte öffnen</button>
+            </div>}
           <div className="grid grid-cols-2 gap-3">
             {fields.map((f) => {
               const id = "f-" + f.k;
