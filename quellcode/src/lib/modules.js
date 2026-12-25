@@ -42,7 +42,7 @@ export function pickTarget(list) {
 export function moduleContents(data, ids) {
   const set = new Set(ids);
   const n = (c) => (data[c] || []).filter((x) => set.has(x.moduleId)).length;
-  return { sessions: n("sessions"), homework: n("homework"), topics: n("topics"), logs: n("logs"), notes: n("notes"), cards: n("cards"), exams: n("exams") };
+  return { sessions: n("sessions"), homework: n("homework"), topics: n("topics"), logs: n("logs"), notes: n("notes"), cards: n("cards"), exams: n("exams"), blocks: n("blocks") };
 }
 
 /**
@@ -65,8 +65,18 @@ export function mergeModules(data, targetId, sourceIds) {
     if (!merged.grade && m.grade) merged.grade = m.grade;
   }
   out.modules = data.modules.filter((m) => !sources.has(m.id)).map((m) => (m.id === targetId ? merged : m));
-  const feed = data.settings?.icsFeed;
-  if (feed?.map) out.settings = { ...data.settings, icsFeed: { ...feed, map: Object.fromEntries(Object.entries(feed.map).map(([k, v]) => [k, sources.has(v) ? targetId : v])) } };
+  /* Auch beim nächsten Import müssen die Kurszuordnungen noch stimmen. */
+  for (const key of ["icsFeed","moodleFeed"]) {
+    const feed = data.settings?.[key];
+    if (feed?.map && Object.values(feed.map).some(v=>sources.has(v))) {
+      const map = Object.fromEntries(Object.entries(feed.map).map(([k,v])=>[k,sources.has(v) ? targetId : v]));
+      out.settings = { ...out.settings, [key]:{...feed,map} };
+    }
+  }
+  const redirect = f => sources.has(f?.moduleId) ? {...f,moduleId:targetId} : f;
+  const {artemisFeeds, zulip} = data.settings || {};
+  if (Array.isArray(artemisFeeds)) out.settings = {...out.settings,artemisFeeds:artemisFeeds.map(redirect)};
+  if (Array.isArray(zulip?.sources)) out.settings = {...out.settings,zulip:{...zulip,sources:zulip.sources.map(redirect)}};
   if (data.meta?.lastModule && sources.has(data.meta.lastModule)) out.meta = { ...data.meta, lastModule: targetId };
   return out;
 }

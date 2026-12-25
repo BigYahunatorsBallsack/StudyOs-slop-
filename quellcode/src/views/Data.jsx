@@ -1,4 +1,5 @@
 import React, { useId, useState, useEffect, useMemo, useRef } from "react";
+import { ZulipSetup } from "./Zulip.jsx";
 import { pickColor } from "../lib/colors.js";
 import { countsOf, demoData, emptyData, normalizeImport } from "../lib/data.js";
 import { buildICS, guessType, parseICS } from "../lib/ics.js";
@@ -268,6 +269,7 @@ function CalendarGroup({ db }) {
       <div data-set="feed"><FeedCard db={db} /></div>
       <div data-set="moodle"><MoodleCard db={db} /></div>
       <div data-set="artemis"><ArtemisCard db={db} /></div>
+      <div data-set="zulip"><ZulipSetup key={db.zulip.owner} db={db} /></div>
       {db.cloud?.phase === "ready" && <div data-set="calfeed"><CalendarFeed cloud={db.cloud} settings={data.settings} patchSettings={db.patchSettings} /></div>}
       <div data-set="icsImport"><IcsImport db={db} readFile={readFileText} /></div>
       <div data-set="icsExport">

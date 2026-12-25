@@ -32,6 +32,21 @@ describe("Zusammenführen", () => {
     meta: { lastModule: "tu" },
   });
 
+  it("ordnet nach einer Zusammenführung auch Moodle, Artemis, Zulip und Lernblöcke korrekt zu",()=>{
+    const base=d();
+    base.blocks=[{id:"b",moduleId:"tu"}];
+    base.settings.moodleFeed={map:{"DS":"ue","LA":"la"}};
+    base.settings.artemisFeeds=[{id:"art",moduleId:"tu"}];
+    base.settings.zulip={sources:[{id:7,moduleId:"ue",important:true}]};
+    const out=mergeModules(base,"ds",["tu","ue"]);
+    expect(out.settings.moodleFeed.map).toEqual({DS:"ds",LA:"la"});
+    expect(out.settings.artemisFeeds[0].moduleId).toBe("ds");
+    expect(out.settings.zulip.sources[0]).toEqual({id:7,moduleId:"ds",important:true});
+    expect(base.settings.zulip.sources[0].moduleId).toBe("ue");
+    expect(out.blocks[0].moduleId).toBe("ds");
+    expect(moduleContents(base,["tu"]).blocks).toBe(1);
+  });
+
   it("schlägt Gruppen vor und wählt den reinen Namen als Obermodul", () => {
     const s = mergeSuggestions(d().modules);
     expect(s).toHaveLength(1);

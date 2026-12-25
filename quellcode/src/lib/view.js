@@ -7,7 +7,7 @@ const ALLOWED = {
   tab: ["heute", "module", "woche", "lernen", "mehr"],
   learn: ["timer", "einheiten", "karten", "pruefungen", "coach", "hefte", "training"],
   more: ["rueckblick", "erfolge", "hausaufgaben", "studium", "daten", "neu"],
-  moduleSub: ["uebersicht", "termine", "ha", "themen", "lernzeit", "notizen", "karten"],
+  moduleSub: ["uebersicht", "termine", "ha", "themen", "lernzeit", "notizen", "karten", "zulip"],
 };
 
 /** Gespeicherte Ansicht, bereinigt: { tab?, learn?, more?, moduleSub?, moduleId? } */

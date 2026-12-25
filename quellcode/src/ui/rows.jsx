@@ -1,3 +1,4 @@
+import { related } from "../lib/zulip.js";
 import { optionalTask } from "../lib/priorities.js";
 import React, { useState } from "react";
 import { DONE_HW, HW_STATUS, TOPIC_STATES, WD } from "../lib/constants.js";
@@ -84,6 +85,7 @@ export function NoteRow({ n, db, meta }) {
 
 export function HomeworkRow({ h, db }) {
   const m = db.mod(h.moduleId), done = DONE_HW.has(h.status), dl = dueInfo(h.due, done, h.dueTime);
+  const discussion = db.zulip?.messages.find(m=>related(m,h));
   const typical = !done && db.data ? typicalSheetTime(db.data, h.moduleId) : null, link = taskLinkLabel(h);
   const toggleDone = () => {
     const prev = h.status, next = done ? "in Arbeit" : "abgegeben";
@@ -107,6 +109,7 @@ export function HomeworkRow({ h, db }) {
         </Select>
       </div>
       {link && <a className="link-btn mt-1 inline-block text-xs" href={h.url} target="_blank" rel="noopener noreferrer">{link} ↗</a>}
+      {discussion && <button className="link-btn text-xs" onClick={()=>db.openZulip(discussion)}>Diskussion in Zulip</button>}
       <SubtaskChecklist h={h} db={db} color={m?.color} />
     </SwipeRow>
   );

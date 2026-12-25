@@ -31,6 +31,7 @@ export function createFakeCloud(call) {
     },
     mvg: async (body) => { const r = await call("mvg", uid(), body); if (r && r.error) throw new Error(r.error); return r; },
     drive: async (body) => { const r = await call("drive", uid(), body); if (r && r.error) throw new Error(r.error); return r; },
+    zulip: async (body) => { const r = await call("zulip", uid(), body); if (r?.error) throw new Error(r.error); return r; },
     fetchIcs: async (url) => { const r = await call("ics", uid(), url); if (r && r.error) throw new Error(r.error); return r.text; },
     async getUser() { return read(); },
     onAuthChange(cb) { listeners.add(cb); return () => listeners.delete(cb); },

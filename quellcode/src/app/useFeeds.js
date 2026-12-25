@@ -27,13 +27,14 @@ export function useFeeds({ ready, loadError, cloud, data, dataRef, change }) {
     try {
       const events = parseICS(await cloud.fetchIcs(feed.url));
       return commitFeed((d) => {
+        if (d.settings.icsFeed?.url !== feed.url) return {stats:null,next:d};
         const r = applyFeed(d, events, d.settings.icsFeed.map);
         return tumExams(d, { ...d, sessions: r.sessions, notes: r.notes, settings: { ...d.settings, icsFeed: { ...d.settings.icsFeed, v: FEED_VERSION, lastSync: new Date().toISOString(), pending: unmappedSummaries(events, d.settings.icsFeed.map), lastError: "" } } }, r.stats, events, d.settings.icsFeed.map);
       });
     } catch (e) {
       if (manual) throw e;
       const msg = e.message || String(e);
-      change((d) => (d.settings.icsFeed && d.settings.icsFeed.lastError !== msg ? { ...d, settings: { ...d.settings, icsFeed: { ...d.settings.icsFeed, lastError: msg } } } : d));
+      change((d) => (d.settings.icsFeed?.url === feed.url && d.settings.icsFeed.lastError !== msg ? { ...d, settings: { ...d.settings, icsFeed: { ...d.settings.icsFeed, lastError: msg } } } : d));
       return null;
     }
   };
@@ -46,13 +47,14 @@ export function useFeeds({ ready, loadError, cloud, data, dataRef, change }) {
       const events = parseICS(await cloud.fetchIcs(feed.url));
       return commitFeed((d) => {
         const mf = d.settings.moodleFeed;
+        if (mf?.url !== feed.url) return {stats:null,next:d};
         const r = applyMoodle(d, events, mf.map, iso(), mf.dismissed || [], "moodle", mf.url);
         return { stats: r.stats, next: { ...d, homework: r.homework, settings: { ...d.settings, moodleFeed: { ...mf, lastSync: new Date().toISOString(), pending: unmappedCourses(events, mf.map), lastError: "" } } } };
       });
     } catch (e) {
       if (manual) throw e;
       const msg = e.message || String(e);
-      change((d) => (d.settings.moodleFeed && d.settings.moodleFeed.lastError !== msg ? { ...d, settings: { ...d.settings, moodleFeed: { ...d.settings.moodleFeed, lastError: msg } } } : d));
+      change((d) => (d.settings.moodleFeed?.url === feed.url && d.settings.moodleFeed.lastError !== msg ? { ...d, settings: { ...d.settings, moodleFeed: { ...d.settings.moodleFeed, lastError: msg } } } : d));
       return null;
     }
   };
@@ -109,8 +111,12 @@ export function useFeeds({ ready, loadError, cloud, data, dataRef, change }) {
       return tumExams(d, { ...d, modules, sessions: r.sessions, notes: r.notes, settings: { ...d.settings, icsFeed: { url, map, v: FEED_VERSION, lastSync: new Date().toISOString(), pending: [], lastError: "" } } }, r.stats, events, map);
     }),
     mapFeed: async (extra) => {
-      const events = parseICS(await cloud.fetchIcs(dataRef.current.settings.icsFeed.url));
+      const url = dataRef.current.settings.icsFeed?.url;
+      if (!url) throw Error("Dieses Abo wurde entfernt.");
+      const events = parseICS(await cloud.fetchIcs(url));
+      if (dataRef.current.settings.icsFeed?.url !== url) throw Error("Dieses Abo hat sich geändert.");
       return commitFeed((d) => {
+        if (d.settings.icsFeed?.url !== url) return {stats:null,next:d};
         const { modules, map } = resolveNewModules(d, { ...d.settings.icsFeed.map, ...extra });
         const r = applyFeed({ ...d, modules }, events, map);
         return tumExams(d, { ...d, modules, sessions: r.sessions, notes: r.notes, settings: { ...d.settings, icsFeed: { ...d.settings.icsFeed, map, v: FEED_VERSION, pending: unmappedSummaries(events, map), lastSync: new Date().toISOString(), lastError: "" } } }, r.stats, events, map);
@@ -123,8 +129,12 @@ export function useFeeds({ ready, loadError, cloud, data, dataRef, change }) {
       return { stats: r.stats, next: { ...d, modules, homework: r.homework, settings: { ...d.settings, moodleFeed: { url, map, dismissed: [], lastSync: new Date().toISOString(), pending: [], lastError: "" } } } };
     }),
     mapMoodle: async (extra) => {
-      const events = parseICS(await cloud.fetchIcs(dataRef.current.settings.moodleFeed.url));
+      const url = dataRef.current.settings.moodleFeed?.url;
+      if (!url) throw Error("Dieses Abo wurde entfernt.");
+      const events = parseICS(await cloud.fetchIcs(url));
+      if (dataRef.current.settings.moodleFeed?.url !== url) throw Error("Dieses Abo hat sich geändert.");
       return commitFeed((d) => {
+        if (d.settings.moodleFeed?.url !== url) return {stats:null,next:d};
         const mf = d.settings.moodleFeed;
         const { modules, map } = resolveNewModules(d, { ...mf.map, ...extra });
         const r = applyMoodle({ ...d, modules }, events, map, iso(), mf.dismissed || [], "moodle", mf.url);

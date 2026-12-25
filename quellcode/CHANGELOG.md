@@ -2,6 +2,12 @@
 
 ## Unveröffentlicht
 
+## 3.7.0
+- **Zulip im Modul** – Ordne abonnierte Kanäle unter Kalender & Abos zu. Lies Themen, suche Beiträge und öffne das Original direkt in Zulip. Für den Live-Abruf braucht die private Supabase-Funktion einen Zulip-Zugang.
+- **Wichtige Diskussionen** – Sieh ungelesene Hinweise unter Heute, priorisiere Personen oder Kanäle und aktiviere auf Wunsch Push ohne Nachrichtentexte.
+- **Vom Beitrag zur Aufgabe** – Öffne passende Diskussionen am Übungsblatt, prüfe Fristvorschläge oder lege eine Notiz an. Lokale Kanalkopien lassen sich ohne Cloud für eine Sitzung öffnen.
+- **Abos und Kontowechsel** – Beim Zusammenführen ziehen auch die Moodle- und Artemis-Zuordnungen mit. Verspätete Antworten aus entfernten Abos oder früheren Synchronisierungen werden verworfen.
+
 ## 3.6.0
 - **Direkt aus dem Lernblock üben** – Starte eine passende Aufgabe aus dem Kalender, schlage die Theorie nach und springe zum Lerntag zurück.
 - **Weiterüben und wiederholen** – Beweisschritte, Eingaben, Hinweise und der Stand des ERA-Simulators bleiben im Browser erhalten. Das Training schlägt Wiederholungen nach einem, drei oder sieben Tagen vor.

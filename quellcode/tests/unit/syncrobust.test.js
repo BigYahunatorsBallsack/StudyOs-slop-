@@ -92,6 +92,17 @@ describe("Cloud-Sync: Abbruch und beschädigte Daten", () => {
     expect(remote.row).toBeNull();
   });
 
+  it("holt nach Kontowechsel keine fremden Notizen in den neuen Stand", async () => {
+    const remote=fakeRemote(), key=await keyFor(), a=device(), b=device();
+    a.edit(addNote("privat","Intern"), "2026-10-17T10:01:00.000Z");
+    await a.sync(remote,key);
+    let active=true;
+    remote.get=async()=>{ active=false; return remote.row; };
+    const r=await b.sync(remote,key,{canWrite:()=>active});
+    expect(r.cancelled).toBe(true);
+    expect(b.data.notes).toEqual([]);
+  });
+
   it("kaputter Inhalt bei richtigem Schlüssel verlangt keine neue Passphrase", async () => {
     const key = await keyFor();
     const env = await encryptWithKey({ ok: 1 }, key);

@@ -1,4 +1,5 @@
 /* Fristen für den Erinnerungsdienst. Nur Titel, Modulname und Datum verlassen das Gerät unverschlüsselt. */
+import { cleanIds, sourcesFor, validId } from "./zulipRules.js";
 import { DONE_HW } from "./constants.js";
 import { isOpenHw } from "./data.js";
 import { uniDatesOn } from "./tumdates.js";
@@ -22,6 +23,12 @@ export function deadlinesFromData(all, today = iso()) {
     if (e.retakeDate && e.result === "nicht bestanden" && e.retakeDate >= today) out.push({ id: e.id, kind: "retake", title: "Wiederholungsprüfung", module: mod(e.moduleId), date: e.retakeDate });
   });
   const settings = all.settings || {};
+  const z = settings.zulip;
+  if (settings.push && validId(z?.since)) {
+    const sources = sourcesFor(z, data.modules);
+    if (sources.length) out.push({kind:"zulip", id:"zulip", date:today, since:z.since, ids:sources.map(s=>s.id),
+      important:sources.filter(s=>s.important).map(s=>s.id), people:cleanIds(z.people,30)});
+  }
   if (settings.pushBlocks !== false) out.push(...blockReminders(data, mod, today));
   /* Abends: noch nicht nachbereitete Termine des Tages (für die nächsten 14 Tage vorab, damit es auch klappt, wenn die App an dem Tag nicht geöffnet wird) */
   if (settings.pushReviews !== false) {

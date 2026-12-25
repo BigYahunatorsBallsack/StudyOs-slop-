@@ -1,3 +1,4 @@
+import { ZulipToday } from "../ui/ZulipToday.jsx";
 import React, { useEffect, useRef, useState } from "react";
 import { WD_LONG } from "../lib/constants.js";
 import { dueInfo, examCountdown, isActive, streakOf } from "../lib/data.js";
@@ -218,6 +219,7 @@ export function Today({ db, onQuick, notice, whatNowOpen = false, setWhatNowOpen
         </div>
       </div>
 
+      {!focused && <ZulipToday db={db} />}
       {notice && <div className="mb-3">{notice}</div>}
       {sw && (
         <div className="notice notice-info mb-3">

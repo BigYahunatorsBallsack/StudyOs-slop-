@@ -6,7 +6,7 @@ import { Modal } from "../ui/primitives.jsx";
 const n = (k, one, many) => (k ? `${k} ${k === 1 ? one : many}` : null);
 const describe = (c) => [
   n(c.sessions, "Termin", "Termine"), n(c.homework, "Hausaufgabe", "Hausaufgaben"), n(c.topics, "Thema", "Themen"), n(c.notes, "Notiz", "Notizen"),
-  n(c.cards, "Karte", "Karten"), n(c.logs, "Lerneinheit", "Lerneinheiten"), n(c.exams, "Prüfung", "Prüfungen"),
+  n(c.cards, "Karte", "Karten"), n(c.logs, "Lerneinheit", "Lerneinheiten"), n(c.exams, "Prüfung", "Prüfungen"), n(c.blocks, "Lernblock", "Lernblöcke"),
 ].filter(Boolean).join(", ") || "keine Einträge";
 
 /** preset: Modul-IDs, die vorausgewählt sind; target: vorgeschlagenes Obermodul */
@@ -52,7 +52,7 @@ export function MergeModules({ db, preset = [], target: presetTarget, onClose, o
       </ul>
       {tgt && sources.length > 0 ? (
         <p className="notice notice-info mt-4">
-          In <b>{tgt.name}</b> landen: {describe(moduleContents(data, sources))}. Die anderen {sources.length === 1 ? "Modul wird" : `${sources.length} Module werden`} entfernt. Name, ECTS und Note des Obermoduls bleiben; das Stundenplan-Abo ordnet künftige Termine direkt zu.
+          In <b>{tgt.name}</b> landen: {describe(moduleContents(data, sources))}. Die anderen {sources.length === 1 ? "Modul wird" : `${sources.length} Module werden`} entfernt. Name, ECTS und Note des Obermoduls bleiben erhalten. Die Kursabos und Zulip-Kanäle ziehen mit um.
         </p>
       ) : (
         <p className="mt-4 text-sm text-slate-500">Wähle mindestens zwei Module.</p>

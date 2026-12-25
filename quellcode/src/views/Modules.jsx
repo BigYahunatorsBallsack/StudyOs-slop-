@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { ZulipPanel } from "./Zulip.jsx";
 import { rankedTasks } from "../lib/priorities.js";
 import { MODULE_STATUS, RING_COLORS } from "../lib/constants.js";
 import { dueInfo, isActive, moduleStats } from "../lib/data.js";
@@ -108,6 +109,9 @@ export function ModuleDetail({ db, id, onBack }) {
   const { data } = db, m = db.mod(id), s = moduleStats(data, id), t = iso(), gop = gopCodes(curriculumOf(data));
   const [sub, setSubState] = useState(() => readView().moduleSub || "uebersicht");
   const setSub = (v) => { setSubState(v); saveView({ moduleSub: v }); };
+  useEffect(()=>{
+    if (db.zulipTarget?.moduleId === id) { setSub("zulip"); window.scrollTo({top:0,behavior:"instant"}); }
+  },[db.zulipTarget,id]);
   const [merge, setMerge] = useState(false);
   useEffect(() => rememberOpened("module", id), [id]);
   const [sesFilter, setSesFilter] = useState("anstehend");
@@ -126,7 +130,7 @@ export function ModuleDetail({ db, id, onBack }) {
   const topicMin = (tid) => sum(logs.filter((l) => l.topicId === tid), (l) => l.minutes);
   const shownSes = sesFilter === "anstehend" ? sessions.filter((x) => !isHeld(x)) : sesFilter === "offen" ? sessions.filter((x) => isHeld(x) && !x.reviewed && isActive(x)).reverse() : sessions.filter(isHeld).reverse();
 
-  const subs = [["uebersicht", "Übersicht"], ["termine", `Termine (${sessions.length})`], ["ha", `Hausaufgaben (${hw.length})`], ["themen", `Themen (${topics.length})`], ["lernzeit", "Lernzeit"], ["notizen", `Notizen (${notes.length})`], ["karten", `Karten (${cards.length})`]];
+  const subs = [["uebersicht", "Übersicht"], ["zulip", "Zulip"], ["termine", `Termine (${sessions.length})`], ["ha", `Hausaufgaben (${hw.length})`], ["themen", `Themen (${topics.length})`], ["lernzeit", "Lernzeit"], ["notizen", `Notizen (${notes.length})`], ["karten", `Karten (${cards.length})`]];
 
   return (
     <div className="space-y-4">
@@ -146,6 +150,7 @@ export function ModuleDetail({ db, id, onBack }) {
       {merge && <MergeModules db={db} preset={[id, ...mergeSuggestions(data.modules).filter((g) => g.modules.some((x) => x.id === id)).flatMap((g) => g.modules.map((x) => x.id)).filter((x) => x !== id)]} target={id} onClose={() => setMerge(false)} onDone={(tid) => tid !== id && db.goModule(tid)} />}
       <Tabs items={subs} value={sub} onChange={setSub} label="Modulbereiche" swipe />
 
+      {sub === "zulip" && <ZulipPanel key={id+"-"+db.zulip.owner} db={db} module={m} />}
       {sub === "uebersicht" && (
         <div className="space-y-4">
           {nextExam && nextExam.result !== "bestanden" && <ExamCountdown e={nextExam} db={db} showModule={false} />}

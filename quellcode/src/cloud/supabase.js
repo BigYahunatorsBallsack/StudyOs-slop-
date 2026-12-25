@@ -109,11 +109,13 @@ export function createSupabaseCloud() {
       headers.Authorization = `Bearer ${data.session.access_token}`;
     }
     let res;
-    try { res = await fetch(`${FN}?action=${action}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) }); }
+    try { res = await fetchWithTimeout(`${FN}?action=${action}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) }, action === "zulip" ? 45000 : REQUEST_TIMEOUT_MS); }
     catch (e) { throw explain(e); }
     if (!res.ok) {
       let msg = "";
       try { msg = (await res.json()).error || ""; } catch {}
+      if (action === "zulip" && (msg === "Unbekannte Aktion." || res.status === 404)) throw new CloudError("Bitte die Supabase-Funktion „studyos“ auf Version 3.7 oder neuer aktualisieren.");
+      if (action === "zulip" && res.status === 401 && !msg) throw new CloudError("Die Anmeldung wurde abgelehnt. Bitte den Cloud-Zugang prüfen.");
       if (msg === "Unbekannte Aktion.") throw new CloudError("Deine Supabase-Funktion „studyos“ ist veraltet. Bitte die aktuelle index.ts einspielen (siehe supabase/EINRICHTUNG.md).");
       if (res.status === 404 && !msg) throw new CloudError("Die Supabase-Funktion „studyos“ ist noch nicht eingerichtet (siehe supabase/EINRICHTUNG.md).");
       if (res.status === 401 && !msg) throw new CloudError("Die Funktion „studyos“ verlangt eine JWT-Prüfung. Schalte „Verify JWT“ in den Funktionseinstellungen aus.");
@@ -194,6 +196,7 @@ export function createSupabaseCloud() {
       },
     },
     calUrl: (token) => `${FN}?action=cal&token=${token}`,
+    zulip: async (body) => (await callFn("zulip", { body })).json(),
     fetchIcs: async (url) => (await callFn("ics", { body: { url } })).text(),
     mvg: async (body) => (await callFn("mvg", { body })).json(),
     drive: async (body) => (await callFn("drive", { body })).json(),

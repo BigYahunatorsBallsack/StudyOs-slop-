@@ -55,8 +55,13 @@ export async function syncOnce({ remote, key, getLocal, applyLocal, now = () => 
   const conflicts = new Map();
   let merged;
   const done = (r) => ({ ...r, conflicts: [...conflicts.values()], stamps: stampMap(merged) });
+  const cancel = () => {
+    merged = getLocal();
+    return done({pulled:false,pushed:false,cancelled:true,stats:{added:0,updated:0,removed:0},fingerprint:fingerprint(merged),tag:null});
+  };
   if (known && known.tag && typeof remote.peek === "function") {
     const tag = await remote.peek();
+    if (!canWrite()) return cancel();
     if (Number.isFinite(remote.serverOffset)) setClockOffset(remote.serverOffset);
     const local = getLocal();
     if (tag === known.tag && fingerprint(local) === known.fingerprint) {
@@ -65,12 +70,15 @@ export async function syncOnce({ remote, key, getLocal, applyLocal, now = () => 
     }
   }
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    if (!canWrite()) return cancel();
     const row = await remote.get();
+    if (!canWrite()) return cancel();
     if (Number.isFinite(remote.serverOffset)) setClockOffset(remote.serverOffset);
     const base = getLocal();
     let remoteData = null;
     if (row) remoteData = normalizeImport(await decryptWithKey(row.payload, key));
 
+    if (!canWrite()) return cancel();
     merged = base;
     let stats = { added: 0, updated: 0, removed: 0 };
     if (remoteData) ({ data: merged, stats } = mergeData(base, remoteData, now()));
@@ -87,6 +95,7 @@ export async function syncOnce({ remote, key, getLocal, applyLocal, now = () => 
 
     if (!canWrite()) return done({ pulled, pushed: false, cancelled: true, stats, fingerprint: fp, tag: null });
     const payload = await encryptWithKey(forCloud(merged), key);
+    if (!canWrite()) return cancel();
     const ok = row ? await remote.update(payload, row.version) : await remote.insert(payload);
     if (ok) return done({ pulled, pushed: true, stats, fingerprint: fp, tag: rowTag(row ? row.version + 1 : 1, payload) });
     /* Konflikt: ein anderes Gerät war schneller. Neu holen und nochmals zusammenführen. */

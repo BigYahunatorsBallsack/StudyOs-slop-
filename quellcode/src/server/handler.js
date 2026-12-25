@@ -1,4 +1,5 @@
-/* Supabase Edge Function „studyos“: ein Endpunkt, drei Aufgaben.
+/* Supabase Edge Function „studyos“: ein Endpunkt für die App.
+     POST ?action=zulip    private Kanalübersicht und Nachrichten (nur für die eingetragene Nutzer-ID)
      GET  ?action=vapid    öffentlicher VAPID-Schlüssel für Push-Abos (wird beim ersten Aufruf erzeugt)
      POST ?action=remind   fällige Erinnerungen verschicken (nur mit x-cron-secret, aufgerufen von pg_cron)
      GET  ?action=cal&token=…  Fristen als Kalender-Abo (iCal), Token statt Anmeldung
@@ -8,6 +9,7 @@
    Keine Fremdbibliotheken: Datenbank über die REST-API, Kryptografie über WebCrypto. */
 import { dueReminders, pruneSent } from "./reminders.js";
 import { buildDeadlineIcs } from "./calendar.js";
+import { readZulip, zulipAlerts } from "./zulip.js";
 import { mvg } from "./mvg.js";
 import { drive } from "./drive.js";
 import { commuteAlert, leaveAlert } from "./commute.js";
@@ -124,6 +126,8 @@ async function remindRow(row, { q, vapid, now, fetchImpl, env, stats }) {
     const alert = await leaveAlert(x, now, tz, fetchImpl, env).catch(() => null);
     if (alert) due.push(alert);
   }
+  const lastZulip = sent["zulip:last"];
+  if (subs.length) due.push(...await zulipAlerts(row, list.find(d=>d.kind === "zulip"), sent, now, env, fetchImpl).catch(()=>[]));
   const gone = new Set();
   for (const r of due) {
     let delivered = false, allGone = true;
@@ -136,10 +140,10 @@ async function remindRow(row, { q, vapid, now, fetchImpl, env, stats }) {
         else { allGone = false; stats.failed++; }
       } catch { allGone = false; stats.failed++; }
     }
-    if (delivered || allGone) sent[r.key] = now.toISOString(); /* sonst beim nächsten Lauf erneut versuchen */
+    if (delivered || allGone) for (const key of ("keys" in r && Array.isArray(r.keys) ? r.keys : [r.key])) sent[key] = now.toISOString(); /* sonst beim nächsten Lauf erneut versuchen */
   }
   if (gone.size) { subs = subs.filter((s) => !gone.has(s.endpoint)); stats.removed += gone.size; }
-  if (due.length || gone.size || Object.keys(sent).length !== Object.keys(row.sent || {}).length) {
+  if (due.length || gone.size || lastZulip !== sent["zulip:last"] || Object.keys(sent).length !== Object.keys(row.sent || {}).length) {
     /* Abos nur mitschicken, wenn tote entfernt wurden: sonst überschriebe der Lauf ein gerade neu angemeldetes Gerät */
     await q(`studyos_push?user_id=eq.${row.user_id}`, { method: "PATCH", body: gone.size ? { sent, subscriptions: subs } : { sent } });
   }
@@ -204,6 +208,17 @@ export function createHandler({ env, fetchImpl = fetch, now = () => new Date() }
         const stats = await runReminders({ q, cfg, now: now(), fetchImpl, subject: env.VAPID_SUBJECT || env.SUPABASE_URL, env });
         return json(stats);
       }
+      if (action === "zulip" && req.method === "POST") {
+        const user = await authUser(req, env, fetchImpl);
+        if (!user) return fail("Bitte bei StudyOS anmelden.", 401);
+        const raw = await readCapped(req, 4096);
+        if (!raw) return fail("Ungültige Anfrage.", 400);
+        let body;
+        try { body = JSON.parse(raw); } catch { return fail("Ungültige Anfrage.", 400); }
+        const result = await readZulip(user.id, body, env, fetchImpl);
+        if (result.error) return fail(result.error, result.status);
+        return new Response(JSON.stringify(result.data), { headers:{ ...CORS, "Content-Type":"application/json", "Cache-Control":"private, no-store" } });
+      }
       if (action === "ics" && req.method === "POST") {
         const user = await authUser(req, env, fetchImpl);
         if (!user) return fail("Bitte in StudyOS beim Cloud-Sync anmelden.", 401);
@@ -259,6 +274,7 @@ export function createHandler({ env, fetchImpl = fetch, now = () => new Date() }
       if (action === "health") return json({ ok: true });
       return fail("Unbekannte Aktion.", 404);
     } catch (e) {
+      if (action === "zulip") return fail("Die Zulip-Anfrage ist fehlgeschlagen.", 502);
       return fail(String(e && e.message || e), 500);
     }
   };

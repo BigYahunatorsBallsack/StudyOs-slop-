@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback, Suspense, lazy } from "react";
+import { useZulip } from "./app/useZulip.js";
 import { useCloudSync } from "./cloud/useCloudSync.js";
 import { autoPlan } from "./lib/autoPlan.js";
 import { blockDone } from "./lib/blocks.js";
@@ -115,6 +116,7 @@ export default function App() {
   const [learnTab, setLearnTab] = useState(view0.learn || "timer");
   const [planVisit,setPlanVisit] = useState(0);
   const [planTarget, setPlanTarget] = useState(null);
+  const [zulipTarget,setZulipTarget] = useState(null);
   const [trainingRequest, setTrainingRequest] = useState(null);
   const [workbook, setWorkbook] = useState(null);
   const [coachText, setCoachText] = useState("");
@@ -129,6 +131,13 @@ export default function App() {
         setPlanVisit(v=>v+1);
         setWeekMode("plan");
         goTab("woche");
+        return;
+      }
+      if (hash === "#zulip") {
+        window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+        requestSettings("kalender","zulip");
+        setMoreTab("daten");
+        setTab("mehr");
         return;
       }
       if (hash === "#training") {
@@ -466,6 +475,7 @@ export default function App() {
   const onSwitchAccount = (owner) => replaceAll(emptyData(), `Vor dem Kontowechsel (${owner})`, { stamp: false });
   const cloud = useCloudSync({ ready, enabled: !loadError, data, getLocal, applyLocal: applyRemote, onPushEnabled, onConflict, onSwitchAccount, fastPoll: timerBusy });
   /* Bilder in Notizen/Karten von anderen Geräten nachladen */
+  const zulip = useZulip(cloud,data,ready && !loadError);
   const cloudRef = useRef(cloud);
   cloudRef.current = cloud;
   useEffect(() => { setRemoteFiles((id) => (cloudRef.current.canFiles?.() ? cloudRef.current.downloadFile(id) : null)); }, []);
@@ -679,6 +689,14 @@ export default function App() {
     openSearch: () => setSearchOpen(true),
     install: async () => { if (ENV && ENV.pwa && ENV.pwa.install) { const r = await ENV.pwa.install(); if (r) { setInstallReady(false); toast("StudyOS wurde installiert."); } return r; } return false; },
     applyUpdate: async () => { try { if (ENV) await ENV.save(dataRef.current); } catch {} ENV && ENV.pwa && ENV.pwa.applyUpdate(); },
+    zulip, zulipTarget, setZulipTarget,
+    openZulip: m => {
+      setZulipTarget({moduleId:m.moduleId,id:m.id});
+      saveView({moduleSub:"zulip"});
+      setModuleId(m.moduleId);
+      setTab("module");
+      window.scrollTo({top:0,behavior:"instant"});
+    },
     goModule: (id) => { setModuleId(id); setTab("module"); },
     /* Fokus-Timer für eine bestimmte Aufgabe starten (aus „Was jetzt?“ und Lernblöcken) */
     focus: (opts) => { timerApi.focus(opts); setLearnTab("timer"); setTab("lernen"); },

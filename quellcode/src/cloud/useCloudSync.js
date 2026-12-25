@@ -73,18 +73,28 @@ export function useCloudSync({ ready, enabled, data, getLocal, applyLocal, onPus
   /* Anmeldestatus, gespeicherten Schlüssel und Zeitstempel des letzten Syncs laden */
   const enterUser = useCallback(async (u) => {
     setUser(u);
-    if ((u ? u.id : null) !== uidRef.current) reset();
+    if ((u ? u.id : null) !== uidRef.current) {
+      reset();
+      keyRef.current = null;
+      setSettled(false);
+      if (u) setPhase("loading");
+    }
     uidRef.current = u ? u.id : null;
     mailRef.current = u ? u.email || "" : "";
     const owner = u ? loadOwner() : null;
     setForeign(owner && owner.id !== u.id ? owner.email || "einem anderen Konto" : null);
     syncedRef.current = u ? loadStamps(u.id) : null;
     if (!u) { keyRef.current = null; setPhase((p) => (p === "code-sent" ? p : "signed-out")); return; }
+    const entered = genRef.current;
     const k = await loadKey(u.id);
+    if (entered !== genRef.current || uidRef.current !== u.id) return;
     if (k) { keyRef.current = k; setPhase("ready"); return; }
     keyRef.current = null;
     setPhase("need-key");
-    try { setRemoteExists(!!(await cloud.remote.get())); setError(""); } catch (e) { setError(e.message); }
+    try {
+      const row = await cloud.remote.get();
+      if (entered === genRef.current) { setRemoteExists(!!row); setError(""); }
+    } catch (e) { if (entered === genRef.current) setError(e.message); }
   }, [cloud]);
 
   useEffect(() => {
@@ -198,20 +208,23 @@ export function useCloudSync({ ready, enabled, data, getLocal, applyLocal, onPus
       .then((sub) => setPushDevice(sub ? "on" : "off")).catch(() => setPushDevice("off"));
   }, []);
   const uploadDeadlines = useCallback(async (force) => {
-    const list = deadlinesFromData(getLocal());
-    const key = deadlinesKey(list);
+    const current = getLocal(), owner = uidRef.current;
+    if (!owner) return;
+    const list = deadlinesFromData(current).filter(x=>x.kind !== "zulip" || current.settings?.zulip?.owner === owner);
+    const key = owner + ":" + deadlinesKey(list);
     let last = null; try { last = localStorage.getItem("studyos-push-deadlines"); } catch {}
     if (!force && key === last) return;
     await cloud.push.saveDeadlines(list, tz);
+    if (uidRef.current !== owner) return;
     try { localStorage.setItem("studyos-push-deadlines", key); } catch {}
   }, [cloud, getLocal, tz]);
   /* Fristen hochladen, sobald sie sich ändern (nur wenn Erinnerungen irgendwo eingeschaltet wurden) */
   const pushWanted = !!data?.settings?.push || !!data?.settings?.calToken;
   useEffect(() => {
-    if (!active || !pushWanted) return;
+    if (!active || !pushWanted || foreign || !settled) return;
     const id = setTimeout(() => { uploadDeadlines(false).catch(() => {}); }, 2500);
     return () => clearTimeout(id);
-  }, [active, pushWanted, data, uploadDeadlines]);
+  }, [active, pushWanted, data, uploadDeadlines, foreign, settled]);
 
   const wrap = (fn) => async (...args) => {
     setBusy(true); setError("");
@@ -318,6 +331,7 @@ export function useCloudSync({ ready, enabled, data, getLocal, applyLocal, onPus
       setPushMsg(r.sent ? `Testnachricht an ${r.sent} ${r.sent === 1 ? "Gerät" : "Geräte"} geschickt.` : "Die Testnachricht konnte nicht zugestellt werden.");
       return true;
     }),
+    zulip: (body) => withTimeout(cloud.zulip(body), 45000, "Zulip antwortet nicht. Bitte später erneut versuchen."),
     fetchIcs: (url) => cloud.fetchIcs(url),
     mvg: (body) => cloud.mvg(body),
     /* Mehrere MVG-Abfragen in einem Aufruf; ältere Funktionen kennen das nicht, dann einzeln (parallel) */
