@@ -130,7 +130,7 @@ export function ModuleDetail({ db, id, onBack }) {
   const topicMin = (tid) => sum(logs.filter((l) => l.topicId === tid), (l) => l.minutes);
   const shownSes = sesFilter === "anstehend" ? sessions.filter((x) => !isHeld(x)) : sesFilter === "offen" ? sessions.filter((x) => isHeld(x) && !x.reviewed && isActive(x)).reverse() : sessions.filter(isHeld).reverse();
 
-  const subs = [["uebersicht", "Übersicht"], ["zulip", "Zulip"], ["termine", `Termine (${sessions.length})`], ["ha", `Hausaufgaben (${hw.length})`], ["themen", `Themen (${topics.length})`], ["lernzeit", "Lernzeit"], ["notizen", `Notizen (${notes.length})`], ["karten", `Karten (${cards.length})`]];
+  const subs = [["uebersicht", "Übersicht"], ["termine", `Termine (${sessions.length})`], ["ha", `Hausaufgaben (${hw.length})`], ["zulip", "Zulip"], ["themen", `Themen (${topics.length})`], ["lernzeit", "Lernzeit"], ["notizen", `Notizen (${notes.length})`], ["karten", `Karten (${cards.length})`]];
 
   return (
     <div className="space-y-4">
