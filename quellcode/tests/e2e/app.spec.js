@@ -451,11 +451,12 @@ test('Wochenraster auf dem Handy: Termin-Karte rutscht nicht unter die Leiste un
 });
 
 test('Wochenraster auf dem Handy: Antippen öffnet die Karte statt des Formulars', async ({ page }) => {
+  await onLectureDay(page);
   await loadDemo(page);
   await sessionToday(page, '10:00', '12:00');
   await nav(page, 'Woche').click();
   await page.getByRole('tab', { name: 'Raster' }).click();
-  await page.locator('.ev.ev-review, .ev').first().tap();
+  await page.locator('.grid-col.today').getByRole('button', { name: /10:00 bis 12:00, MI HS 1/ }).tap();
   await expect(page.locator('.popover')).toBeVisible();
   await expect(page.getByRole('dialog', { name: /bearbeiten/ })).toHaveCount(0);
   // mehrere Haken nacheinander: die Karte bleibt nach dem Antippen offen
@@ -477,8 +478,22 @@ test('Wochenraster auf dem Handy: Antippen öffnet die Karte statt des Formulars
   const tri = await page.locator('.popover .tri-btn').evaluateAll((els) => els.map((el) => ({ fits: el.scrollWidth <= el.clientWidth, bg: getComputedStyle(el).backgroundColor })));
   expect(tri.every((b) => b.fits)).toBe(true);
   expect(new Set(tri.map((b) => b.bg)).size).toBe(3);
+  await expect.poll(async () => session(page, 'heute-10:00')).toMatchObject({ prepared: true, attended: true, reviewed: true });
   await page.locator('.popover').getByRole('button', { name: 'Details' }).click();
   await expect(page.getByRole('dialog', { name: /Lehrveranstaltung bearbeiten/ })).toBeVisible();
+});
+
+test('Wochenraster auf dem Handy: In der Weihnachtspause erklärt die Karte den Ausfall ohne Statusschalter', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-12-28T10:00:00+01:00') });
+  await loadDemo(page);
+  await sessionToday(page, '11:00', '12:00');
+  await nav(page, 'Woche').click();
+  await page.getByRole('tab', { name: 'Raster' }).click();
+  await page.locator('.grid-col.today').getByRole('button', { name: /11:00 bis 12:00, MI HS 1.*fällt aus/ }).tap();
+  const card = page.locator('.popover');
+  await expect(card.getByText('Fällt aus', { exact: true })).toBeVisible();
+  await expect(card.getByRole('group', { name: 'Status des Termins' })).toHaveCount(0);
+  await expect(card.getByRole('button', { name: 'Details' })).toBeVisible();
 });
 
 test('Heute: Tagesplan mit Dreifach-Schalter und Checkliste zum Abhaken', async ({ page }) => {
