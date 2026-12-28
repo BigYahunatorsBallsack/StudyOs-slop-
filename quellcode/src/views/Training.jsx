@@ -87,6 +87,7 @@ function Session({ db, storageKey }) {
           <span>{next.subject} · {unfinished.length>0 ? unfinished.length+" angefangen · " : ""}{due.length} fällig</span>
         </button>}
         <LabLinks subject={subject} history={state.history} open={view=>change({view,skill:""})}/>
+        <button className="link-btn" onClick={()=>{db.setWorkbook({id:"mitmachen",subject});db.goLearn("hefte");}}>Mitmachbeispiele öffnen →</button>
         <p className="wb-label">Übungsrunde · ca. 15 Minuten</p>
         <h2 className="section-title">{suggestion.title}</h2>
         <p>{suggestion.book.subject} · {suggestion.book.title}</p>

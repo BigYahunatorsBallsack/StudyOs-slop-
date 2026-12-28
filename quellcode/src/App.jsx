@@ -147,9 +147,9 @@ export default function App() {
         return;
       }
       const lessonLink = /^#lernhefte(?:=([a-z-]+)(\/beispiel)?)?$/.exec(hash);
-      if (lessonLink) {
+      if (hash==="#mitmachen" || lessonLink) {
         window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
-        setWorkbook({ id: lessonLink[1], step:lessonLink[2] ? 2 : 0 });
+        setWorkbook(lessonLink ? { id:lessonLink[1], step:lessonLink[2] ? 2 : 0 } : {id:"mitmachen"});
         setLearnTab("hefte");
         setTab("lernen");
         return;

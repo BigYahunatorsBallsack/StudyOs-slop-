@@ -9,6 +9,8 @@ import { javaTaskIndex, subjectOf, topicFor, recordAttempt, fromBlock } from "..
 import { JavaPractice } from "./JavaPractice.jsx";
 import { PortLab } from "./PortLab.jsx";
 import { WordNumbers } from "./WordNumbers.jsx";
+import { DemoShelf, DemoStage } from "./Demos.jsx";
+import { demos } from "../lib/demos.js";
 import { books } from "./workbooks.js";
 
 const phases = ["Einstieg", "Theorie", "Beispiel", "Aufgaben", "Lösungen", "Selbsttest"];
@@ -25,7 +27,7 @@ function readPlace() {
   return null;
 }
 
-const searchText = new Map(books.map(book => [book.id, norm([book.subject, book.title, book.goal, book.example, ...book.opening,
+const searchText = new Map(books.map(book => [book.id, norm([book.subject, book.title, book.goal, book.example, demos.find(d=>d.id===book.id)?.title, ...book.opening,
     ...book.lessons.flatMap(l => [l.title, ...l.body]), ...book.tasks.map(t => t[0])].join(" "))]));
 
 export function Workbooks({ db }) {
@@ -35,10 +37,12 @@ export function Workbooks({ db }) {
   const [filter, setFilter] = useState("");
   const saved = books.find(b => b.id === place?.id);
   const request = db.workbook;
+  const shelf = request?.id === "mitmachen";
   const block = request?.block;
   const data = db.data;
   const exercise = javaTasks[request?.exercise] ? request.exercise : javaTaskIndex(block?.title,javaTasks);
   const book = books.find(b => b.id === request?.id) || (block && fromBlock(data, books, block));
+  const demo = demos.find(d=>d.id===book?.id);
   const subject = subjectOf(db.mod(block?.moduleId));
   const modules = data.modules.filter(m => !m.archived);
   const target = useRef(null);
@@ -46,14 +50,15 @@ export function Workbooks({ db }) {
   const matching = modules.filter(m => subjectOf(m) === book?.subject);
   const moduleId = matching.find(m => m.id === (block?.moduleId || request?.moduleId))?.id || matching[0]?.id;
   const step = request?.step ?? (book && block?.title?.endsWith("· Aufgaben und Selbsttest") ? 3 : 0);
+  const stage = step===2 && demo?.skill ? demo : null;
   const index = step === 1 ? request.index || 0 : 0;
   const marked = saved === book && place?.step === step && place?.index === index;
   const requested = !!request;
   const java = request?.id === "java" || exercise >= 0 || block?.title?.startsWith("Java-Training · ");
   useEffect(() => {
     if (requested) (example.current || target.current)?.scrollIntoView({ block: "start" });
-  }, [requested, book, step, index, java, exercise]);
-  const choose = (b, phase = 0, part = 0) => db.setWorkbook({ id: b.id, moduleId: block?.moduleId || request?.moduleId, step: phase, index: part, fromTraining:request?.fromTraining });
+  }, [requested, book, step, index, java, exercise, shelf]);
+  const choose = (b, phase = 0, part = 0) => db.setWorkbook({ id: b.id, moduleId: block?.moduleId || request?.moduleId, step: phase, index: part, fromTraining:request?.fromTraining, shelf:request?.shelf });
   function togglePlace() {
     const next = marked ? null : { id: book.id, step, index };
     try {
@@ -64,6 +69,7 @@ export function Workbooks({ db }) {
     } catch { setError(true); }
   }
   const terms = norm(query).trim().split(/\s+/);
+  if (shelf) return <div ref={target} className="workbooks"><DemoShelf db={db}/></div>;
   const catalog = book || java ? [] : books.map(b => {
     const dates = modules.filter(m => subjectOf(m) === b.subject).map(m => topicFor(data,b,m.id)?.practice?.due).filter(Boolean);
     return { ...b, due:dates.sort()[0] };
@@ -76,6 +82,10 @@ export function Workbooks({ db }) {
   return <div ref={target} className="workbooks space-y-4">
     {java ? <JavaPractice key={exercise} planned={!!block} db={db} exercise={exercise} preferred={block?.moduleId} open={id => db.setWorkbook({ id })} /> : !book ? <Card title="Lernhefte · je 2 × 60 Minuten">
       <p>Beginne mit Einstieg, Theorie und Beispiel. Nutze die zweite Stunde zum Üben, Vergleichen und Testen. Du kannst direkt zu jedem Abschnitt springen.</p>
+      <button className="wb-entry wb-resume" onClick={()=>db.setWorkbook({id:"mitmachen"})}>
+        <strong>{demos.length} Mitmachbeispiele →</strong>
+        <span>Graphen bauen, Takte vergleichen und Code Schritt für Schritt ausführen</span>
+      </button>
       <div className="wb-downloads">
         <a href="./lernen/Band-1.pdf" download="StudyOS-Lernhefte-Band-1.pdf">Band 1 · PDF</a>
         <a href="./lernen/Band-2.pdf" download="StudyOS-Lernhefte-Band-2.pdf">Band 2 · PDF</a>
@@ -131,7 +141,10 @@ export function Workbooks({ db }) {
       </Card>
       <Card key={book.id + step} title={phases[step] + " · " + minutes[step] + " min"}>
         {step===2 && <div ref={example} style={{scrollMarginTop:"9rem"}} />}
-        <Phase index={index} setIndex={i => choose(book,1,i)} book={book} step={step} db={db} modules={matching} preferred={block?.moduleId || request?.moduleId} />
+        <Phase index={index} setIndex={i => choose(book,1,i)} book={book} step={step} db={db} modules={matching} preferred={block?.moduleId || request?.moduleId}
+          stage={stage} focusDemo={request?.shelf!==undefined && demo?.theory && step===1 && index===1 ? example : null} />
+        {request?.shelf!==undefined && !stage &&
+          <button className="link-btn" onClick={()=>db.setWorkbook({id:"mitmachen",subject:request.shelf})}>‹ Mitmachbeispiele</button>}
         <div className="wb-nav">
           {step > 0 && <button className="btn btn-ghost" onClick={() => choose(book, step-1)}>Zurück</button>}
           {step < 5 && (step !== 1 || index === book.lessons.length-1) && <button className="btn btn-solid" onClick={() => choose(book, step+1)}>{step === 1 ? "Zum Beispiel" : "Weiter · " + phases[step+1]}</button>}
@@ -141,20 +154,27 @@ export function Workbooks({ db }) {
   </div>;
 }
 
-function Phase({ index, setIndex, book: b, step, db, modules, preferred }) {
+function Phase({ index, setIndex, book: b, step, db, modules, preferred, stage, focusDemo }) {
   if (step === 0) return <>
     <h3>{b.opening[0]}</h3>
     {b.opening.slice(1).map(p => <p key={p}>{p}</p>)}
     <p className="wb-label">Dein Weg durch die Theorie</p>
     {b.lessons.map((l,i) => <p key={l.title}>{i+1} · {l.title}</p>)}
   </>;
-  if (step === 1) return <Theory book={b} index={index} setIndex={setIndex} />;
+  if (step === 1) return <Theory book={b} index={index} setIndex={setIndex} focusDemo={focusDemo} />;
   if (step === 2 && b.id === "bijektionen") return <>
     <WordNumbers book={b} train={()=>db.train({view:"generator",subject:"DS",skill:"wordIndex"})}/>
     <details>
       <summary>Warum funktioniert die Regel für jede Länge?</summary>
       <WorkedExample book={b} />
     </details>
+  </>;
+  if (stage) return <>
+    <DemoStage demo={stage} db={db} />
+    <details><summary>Einstiegsfrage zum Heft</summary>
+      <p>{b.warm}</p><details><summary>Antwort prüfen</summary><p>{b.recall}</p></details>
+    </details>
+    <details><summary>Vollständiger Lösungsweg aus dem Heft</summary><WorkedExample book={b} /></details>
   </>;
   if (step === 2) return <>
     <h3>Vor dem Beispiel</h3><p>{b.warm}</p><details><summary>Antwort prüfen</summary><p>{b.recall}</p></details>
@@ -223,7 +243,7 @@ function ReadingTable({ rows, title }) {
   </table></div>;
 }
 
-function Theory({ book, index, setIndex }) {
+function Theory({ book, index, setIndex, focusDemo }) {
   const target = useRef(null);
   const l = book.lessons[index];
   function jump(i) {
@@ -240,6 +260,7 @@ function Theory({ book, index, setIndex }) {
         <p>{p}</p>
         {i === 0 && <ReadingTable rows={l.grid} title={l.title} />}
       </React.Fragment>)}
+      {focusDemo && <div ref={focusDemo} style={{scrollMarginTop:"6rem"}}/>}
       {book.id === "register" && index === 1 && <PortLab />}
       {book.id === "moore" && index === 1 && <Machine />}
       <p className="wb-label">Kurz selbst probieren</p><p>{l.question}</p>

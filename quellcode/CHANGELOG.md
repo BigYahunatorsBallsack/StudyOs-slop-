@@ -2,6 +2,12 @@
 
 ## Unveröffentlicht
 
+## 3.9.0
+- **Alle zehn Lernhefte zum Ausprobieren** – Öffne die Mitmachbeispiele über Lernhefte oder Training. Du kannst sie nach Fach filtern und auch offline nutzen.
+- **Quadrate, Bäume und PINs** – Ergänze den Rand eines Quadrats, verändere Kanten im Graphen oder vergleiche zwei Zählregeln.
+- **Prozessortakt und RISC-V** – Ändere einzelne Phasen und den Befehlsmix. Verfolge bei einer Schleife Register und Speicheradressen.
+- **Java im Einzelschritt** – Vergleiche die richtige Suche mit einem zu frühen return. Sieh, wie der Aufrufstapel wächst und sich wieder leert.
+
 ## 3.8.0
 - **Wortnummern zum Ausprobieren** – Öffne in „Bijektionen und Mächtigkeit“ das Beispiel. Ändere einen Buchstaben, vergleiche die Position mit der Nummer und rechne in beide Richtungen.
 - **Teilmengen und Bits** – Wähle a und b einzeln aus und vergleiche dieselben Bits mit der Nummerierung von Wörtern.

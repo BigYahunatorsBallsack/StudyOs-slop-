@@ -1,4 +1,22 @@
-# StudyOS 3.6 · Training und Lernplanung
+# StudyOS 3.9 · Training und Lernplanung
+
+## Mitmachbeispiele
+
+**Lernen → Lernhefte → 10 Mitmachbeispiele** öffnet die Übersicht. Der Link `#mitmachen` führt direkt dorthin. Im Training übernimmt der Einstieg das gewählte Fach. Die Suche findet die Beispiele auch über ihren Titel.
+
+| Fach | Probiere es aus |
+| --- | --- |
+| DS | Ergänze das Quadrat von 3 × 3 auf 4 × 4. Woher kommt die zusätzliche 1 in 2k + 1? |
+| DS | Wähle im Graphen „Kreis und Insel“. Entferne A–C und verbinde C mit D. Warum entsteht jetzt ein Baum? |
+| DS | Vergleiche die PINs 0702 und 0207. Erlaube dann gleiche Ziffern und prüfe, was beim Tausch passiert. |
+| DS | Gib die Wortnummer 9 ein und übersetze die drei Bits zurück. |
+| ERA | Verkürze nacheinander Decode und Memory. Wann sinkt die Laufzeit? Wähle danach „Nur Loads“. |
+| ERA | Gehe die RISC-V-Schleife durch. Probiere auch das leere Array und beobachte den ersten Sprung. |
+| ERA | Gib beim 01-Erkenner 00101 ein. Vergleiche beim Registerport die beiden beq-Fälle. |
+| EIDIP | Suche in der ersten Liste nach B. Probiere das frühe return und vergleiche die Rückgabewerte. |
+| EIDIP | Suche von A aus D. Verfolge, was nach dem erfolglosen Rückweg B → A auf dem Stapel bleibt. |
+
+Die Versuche laufen nach dem ersten Laden auch offline. Du kannst vorwärts und rückwärts durch die vorbereiteten Codebeispiele gehen. Beim Verlassen beginnt das Beispiel beim nächsten Öffnen wieder von vorn. Dein Lernstand bleibt beim Ausprobieren unverändert. Über den Übungsbutton wechselst du in das separate Training. Den ausführlichen Lösungsweg kannst du unter dem Beispiel aufklappen.
 
 ## Direkt aus dem Kalender üben
 

@@ -3,6 +3,7 @@
 import { norm } from "../lib/quickadd.js";
 import { books } from "./workbooks.js";
 import { javaTasks } from "./javaTasks.js";
+import { demos, demoTarget } from "../lib/demos.js";
 
 function entry(key, label, title, sub, item, extra = "") {
   const name = norm(title);
@@ -11,6 +12,9 @@ function entry(key, label, title, sub, item, extra = "") {
 }
 
 const index = [
+  entry("demo-shelf","Lernhefte","Mitmachbeispiele","DS · ERA · EIDIP",{id:"mitmachen"},"Interaktive Beispiele"),
+  ...demos.map(d=>entry("demo-"+d.id,"Mitmachbeispiel",d.title,books.find(b=>b.id===d.id).subject,
+    demoTarget(d),d.intro)),
   ...books.flatMap(b => [
     entry("book-"+b.id, "Lernheft", b.title, b.subject, { id:b.id }, [b.goal, ...b.opening].join(" ")),
     ...b.lessons.map((l,i) => entry(b.id+"-"+i,"Theorie",l.title,b.subject+" · "+b.title,
