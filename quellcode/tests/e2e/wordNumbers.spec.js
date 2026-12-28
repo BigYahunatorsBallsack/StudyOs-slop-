@@ -57,6 +57,12 @@ test("Unterscheidet Auswahlbits von Wortnummern, prüft Eingaben und läuft auch
   await field(page,"Nummer").fill("510");
   await expect(button(page,"Nächstes Wort")).toBeDisabled();
   await expect(field(page,"Wort")).toHaveValue("bbbbbbbb");
+  await page.evaluate(()=>{ document.documentElement.dataset.size="large"; });
+  await page.evaluate(()=>document.fonts.ready);
+  const terms=page.locator(".word-sum b");
+  await expect(terms).toHaveText(["255","255","510"]);
+  expect(await terms.evaluateAll(nodes=>nodes.every(el=>el.clientHeight<=Math.ceil(parseFloat(getComputedStyle(el).lineHeight))
+    && el.scrollWidth<=el.clientWidth+1))).toBe(true);
   await fits(page);
   await field(page,"Wort").fill("abc");
   await expect(page.getByText(/Gib bis zu 8 Zeichen/)).toBeVisible();

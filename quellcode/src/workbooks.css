@@ -119,8 +119,8 @@
 .word-inputs input.field { display:block; width:100%; text-align:center; font:bold 1.18rem/1.35 monospace; margin-top:.3rem; padding:.55rem .25rem; }
 .word-inputs > span { padding-bottom:.4rem; font-size:1.45rem; color:var(--accent-text); }
 .word-sum { display:grid; grid-template-columns:1fr auto 1fr auto 1fr; align-items:center; gap:.2rem; margin-top:.9rem; font-size:1.2rem; background:var(--surface-2); border-radius:var(--r-row); padding:.65rem .25rem; }
-.word-sum span { text-align:center; font-size:clamp(.71rem,3cqi,.86rem); font-weight:600; }
-.word-sum b { display:block; font:750 1.85rem/1.25 var(--font-display); font-variant-numeric:tabular-nums; }
+.word-sum span { text-align:center; white-space:nowrap; font-size:clamp(.68rem,4.35cqi,.86rem); font-weight:600; }
+.word-sum b { display:block; font:750 min(1.85rem,8.5cqi)/1.25 var(--font-display); font-variant-numeric:tabular-nums; }
 .word-sum span:first-child { color:var(--accent-text); }
 .word-sum span:last-child, .word-pair { color:var(--ok-text); }
 .word-bits { display:flex; flex-wrap:wrap; gap:.38rem; margin:.9rem 0 .45rem; }
@@ -139,6 +139,10 @@
 .word-head { min-height:2rem; font-size:.82rem; font-weight:650; color:var(--text-2); }
 .word-list > button { width:100%; border-top:1px solid var(--line); font:normal clamp(.76rem,3.8cqi,.95rem)/1.45 monospace; }
 .word-list > button[aria-current] { border-radius:.6rem; }
+@container (max-width:22rem) {
+  .word-list { padding:.35rem; }
+  .word-head, .word-list > button { padding:0; gap:.3rem; }
+}
 @media(hover:hover) {
   .word-list > button:not([aria-current]):hover, .word-modes button[aria-pressed=false]:hover, .word-pager button:not(:disabled):hover { background:var(--surface-3); }
   .word-bits button:hover { border-color:var(--text); }
