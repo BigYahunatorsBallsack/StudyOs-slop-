@@ -4,7 +4,7 @@ import { validDate } from "./util.js";
 // Kleine Zuordnung für den Kalender. Die vollständigen Hefte und Java-Tests
 // werden weiterhin erst beim Wechsel in den Lernbereich geladen.
 export const lessons = [
-  {id:"bijektionen",subject:"DS",title:"Bijektionen und Mächtigkeit",skills:["inverse","sets"]},
+  {id:"bijektionen",subject:"DS",title:"Bijektionen und Mächtigkeit",skills:["inverse","sets","wordIndex"]},
   {id:"induktion",subject:"DS",title:"Vollständige Induktion",skills:["odd","divide"]},
   {id:"zaehlen",subject:"DS",title:"Kombinatorik und Doppelzählung",skills:["teams","union"]},
   {id:"graphen",subject:"DS",title:"Zusammenhang und Grapheninduktion",skills:["tree","paths"]},

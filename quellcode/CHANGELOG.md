@@ -2,6 +2,11 @@
 
 ## Unveröffentlicht
 
+## 3.8.0
+- **Wortnummern zum Ausprobieren** – Öffne in „Bijektionen und Mächtigkeit“ das Beispiel. Ändere einen Buchstaben, vergleiche die Position mit der Nummer und rechne in beide Richtungen.
+- **Teilmengen und Bits** – Wähle a und b einzeln aus und vergleiche dieselben Bits mit der Nummerierung von Wörtern.
+- **Wortnummern im DS-Training** – Der Aufgabengenerator wechselt zwischen Wort und Zahl und erklärt typische Fehler wie fehlende Nullen.
+
 ## 3.7.0
 - **Zulip im Modul** – Ordne abonnierte Kanäle unter Kalender & Abos zu. Lies Themen, suche Beiträge und öffne das Original direkt in Zulip. Für den Live-Abruf braucht die private Supabase-Funktion einen Zulip-Zugang.
 - **Wichtige Diskussionen** – Sieh ungelesene Hinweise unter Heute, priorisiere Personen oder Kanäle und aktiviere auf Wunsch Push ohne Nachrichtentexte.

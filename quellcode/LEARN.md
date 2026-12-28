@@ -10,16 +10,22 @@ Sobald du etwas eingibst, einen Hinweis öffnest oder einen Beweisschritt auswä
 
 Bei einer falschen Antwort oder einer Lösung mit Hilfe schlägt das Training am Folgetag eine Wiederholung vor. Nach einem eigenen Erfolg sind es drei Tage und bei gefestigten Themen sieben. In „Klausurreife“ siehst du die Termine. Die Vorschläge erzeugen keine Kalendereinträge.
 
+## Wortnummern und Teilmengen
+
+Unter **Lernen → Lernhefte → Bijektionen und Mächtigkeit → Beispiel** oder direkt über `#lernhefte=bijektionen/beispiel` kannst du ein Wort aus a und b oder seine Nummer eingeben. Die Ansicht zeigt Wörter bis Länge 8 und die Nummern 0 bis 510. Probiere den Sprung von 6 auf 7. Die Nummer zählt weiter, während die Position bei einer neuen Länge wieder bei 0 beginnt. Im Rechenweg siehst du auch, warum die Null am Anfang von 010 wichtig ist.
+
+Wechsle zu **Teilmenge ↔ Bits** und wähle nur a. Der Vergleich zeigt, wie 10 als Auswahl für {a} und bei der Wortnummerierung für ba steht. Beim Ausprobieren bleibt dein Lernstand unverändert. **Wortnummern üben** öffnet die bewerteten Aufgaben im Training. Mit „Neue Variante“ wechselt die Richtung.
+
 ## Interaktive Übungen
 
 Unter **Lernen → Training** oder über den Link `#training` findest du die Übungen. Mit **Gemischt** siehst du alle Werkzeuge. Wähle ein Fach, um die Auswahl einzugrenzen.
 
-- **Aufgabengenerator** bietet zwölf Aufgabentypen für DS, ERA und EIDIP. Versuche die Rechnung zuerst ohne Hilfe. Nach der Eingabe siehst du den Rechenweg. Mit „Neue Variante“ ändern sich die Werte oder der Graph.
+- **Aufgabengenerator** bietet dreizehn Aufgabentypen für DS, ERA und EIDIP. Versuche die Rechnung zuerst ohne Hilfe. Nach der Eingabe siehst du den Rechenweg. Mit „Neue Variante“ ändern sich die Werte oder der Graph.
 - **DS-Beweistrainer** führt dich in vier Schritten durch einen Beweis. Zu einer falschen Zeile bekommst du eine Erklärung. Die letzte Frage wendet die Beweisidee auf neue Zahlen an. Deine eigene Begründung vergleichst du selbst mit dem Beweis.
 - **Java-Spielplatz** prüft sechs Array-Aufgaben mit je 14 Testfällen. Du schreibst den Methodenrumpf. Der lokale Kurztest unterstützt eine begrenzte Java-Syntax. Bei einem Fehler siehst du die Eingabe, das erwartete Ergebnis und die tatsächliche Ausgabe. Mit „StudyLab.java speichern“ nimmst du den Code und dieselben Testfälle nach IntelliJ mit. Auch `java StudyLab.java` mit einem JDK ab 17 funktioniert. Die Tests decken ausgewählte Beispiele ab.
 - **ERA-Simulator** zeigt eine Folge aus ADD, SW und LW in einem vereinfachten Mehrtaktmodell. Ändere x2 und x3 und verfolge, wann die Summe in x4, RAM[104] und x5 erscheint.
 
-**Klausurreife** sortiert die 22 Übungsthemen nach den letzten drei Versuchen. „Gefestigt“ setzt zwei selbstständige Erfolge an unterschiedlichen Tagen und einen selbstständigen letzten Erfolg voraus. Bei Java zählt der erste ausführbare Testlauf pro Versuch. Fehler kannst du anschließend beliebig oft korrigieren. „Neuer Versuch“ setzt den Entwurf nach Bestätigung zurück. Die lokale Auswertung ist eine Übungshilfe. Die Ergebnisse enthalten keine Prognose deiner Prüfungsnote. Code und Verlauf bleiben im Browserprofil. Nur über „Im Lerncoach speichern“ übernimmst du ein Ergebnis aus dem Generator oder Beweistrainer in deine Studienplanung.
+**Klausurreife** sortiert die 23 Übungsthemen nach den letzten drei Versuchen. „Gefestigt“ setzt zwei selbstständige Erfolge an unterschiedlichen Tagen und einen selbstständigen letzten Erfolg voraus. Bei Java zählt der erste ausführbare Testlauf pro Versuch. Fehler kannst du anschließend beliebig oft korrigieren. „Neuer Versuch“ setzt den Entwurf nach Bestätigung zurück. Die lokale Auswertung ist eine Übungshilfe. Die Ergebnisse enthalten keine Prognose deiner Prüfungsnote. Code und Verlauf bleiben im Browserprofil. Nur über „Im Lerncoach speichern“ übernimmst du ein Ergebnis aus dem Generator oder Beweistrainer in deine Studienplanung.
 
 ## Freie Tage und fällige Wiederholungen
 

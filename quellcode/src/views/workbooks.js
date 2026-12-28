@@ -8,7 +8,7 @@ export const books = [
     "title": "Bijektionen und Mächtigkeit",
     "goal": "Konstruiere eine Zuordnung, finde ihre Umkehrung und unterscheide endliche Wörter von unendlichen Folgen.",
     "warm": "Schreibe alle Teilmengen von {a,b} auf. Wie viele Wörter der Länge 2 gibt es über {0,1}? Was müsste eine Bijektion zwischen beiden Mengen leisten?",
-    "recall": "∅, {a}, {b}, {a,b} und 00, 01, 10, 11. Jedes Wort bekommt genau einen Partner. Keine Teilmenge wird doppelt vergeben oder ausgelassen.",
+    "recall": "∅ ↔ 00, {a} ↔ 10, {b} ↔ 01 und {a,b} ↔ 11. Jede Teilmenge hat genau ein Bitwort und jedes Bitwort beschreibt genau eine Teilmenge. Damit ist die Zuordnung bijektiv.",
     "theory": [
       [
         "Was beweist gleiche Größe?",
@@ -27,7 +27,7 @@ export const books = [
         "Bei einem endlichen Wort gibt es eine letzte Stelle, außer beim leeren Wort ε. Liste erst nach Länge und innerhalb einer Länge alphabetisch auf. Vor jedem Wort stehen dann nur endlich viele Wörter. Eine unendliche Folge hat dagegen kein Ende. Überlege bei einer angeblich vollständigen Liste, wie du in Zeile i genau an Stelle i widersprechen kannst."
       ]
     ],
-    "example": "Ein Automat kennt alle endlichen Wörter über {a,b}. Wie bekommt jedes davon eine eindeutige Nummer ab 0?",
+    "example": "Wir vergeben Wortnummern für alle endlichen Wörter über {a,b}. Wie erhält jedes Wort eine eindeutige Nummer ab 0?",
     "steps": [
       "Sortiere nach Länge, dann alphabetisch. Vor Länge k liegen 1 + 2 + … + 2ᵏ⁻¹ = 2ᵏ − 1 Wörter. Für k = 0 ist die Summe leer und ergibt 0.",
       "Lies a als 0 und b als 1. Das Wort aba ist innerhalb der Länge 3 an Position 010₂ = 2, gezählt ab 0. Seine Nummer ist also 7 + 2 = 9.",

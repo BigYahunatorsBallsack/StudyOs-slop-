@@ -4,6 +4,7 @@ import { Select } from "../ui/select.jsx";
 import { saveFile, fmtShort, iso } from "../lib/util.js";
 import { skills, progress, cpuTrace, operations, addResult } from "../lib/lab.js";
 import { question, nextSeed, proof, vertex } from "../lib/variants.js";
+import { wordFeedback } from "../lib/wordNumbers.js";
 import { challenges, checkJava, javaSource, testInputs } from "../lib/javaTasks.js";
 
 const primary="btn btn-primary",ghost="btn btn-ghost";
@@ -115,23 +116,29 @@ function Graph({edges}) {
   </figure>;
 }
 
-function Numeric({prompt,answer,hint,steps,report,coach,assisted=false,pending,remember}) {
+function ShortAnswer({prompt,answer,hint,steps,report,coach,assisted=false,pending,remember,wordInfo}) {
   const [input,setInput]=useState(pending?.input || "");
   const [help,setHelp]=useState(!!pending?.help);
   const [error,setError]=useState("");
   const [result,setResult]=useState("");
+  const isWord=typeof answer==="string";
+  const value=input.trim().toLowerCase();
+  const response=isWord ? value : Number(value);
   function submit(e) {
     e.preventDefault();
     if (result) return;
-    if (!/^[+-]?\d+$/.test(input.trim())) { setError("Gib eine ganze Zahl ein.");return; }
-    const ok=Number(input)===answer;
+    if (isWord ? !/^[ab]+$/.test(value) : !/^[+-]?\d+$/.test(value)) {
+      setError(isWord ? "Gib ein Wort nur aus a und b ein." : "Gib eine ganze Zahl ein.");
+      return;
+    }
+    const ok=response===answer;
     const grade=ok?(assisted || help?"help":"solo"):"miss";
     setResult(grade);setError("");report(grade);
   }
   return <>
     <form onSubmit={submit}>
       <label className="block">{prompt}
-        <input type="text" className="field w-full mt-2" autoComplete="off" maxLength={14} disabled={!!result}
+        <input type="text" className="field w-full mt-2" autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={14} disabled={!!result}
           value={input} onChange={e=>{const value=e.target.value.replace(/−/g,"-");setInput(value);remember({input:value});setError("");}}/>
       </label>
       {error && <p role="alert">{error}</p>}
@@ -144,6 +151,7 @@ function Numeric({prompt,answer,hint,steps,report,coach,assisted=false,pending,r
     {result && <>
       <div role="status" className="train-answer">
         <strong>{result==="miss"?"Noch nicht richtig.":result==="help"?"Richtig mit Hilfe.":"Richtig!"} Ergebnis {answer}</strong>
+        {wordInfo && result==="miss" && <p>{wordFeedback(wordInfo,response)}</p>}
         {steps.map((x,i)=><p key={i}>{x}</p>)}
       </div>
       {coach(result)}
@@ -157,7 +165,7 @@ function Quiz({id,seed,report,coach,pending,remember}) {
     <p>{q.prompt}</p>
     {q.edges && <Graph edges={q.edges}/>}
     {q.code && <pre>{q.code}</pre>}
-    <Numeric {...q} prompt="Dein Ergebnis" pending={pending} remember={remember} report={report} coach={coach}/>
+    <ShortAnswer {...q} prompt={typeof q.answer==="string" ? "Dein Wort" : "Dein Ergebnis"} pending={pending} remember={remember} report={report} coach={coach}/>
   </>;
 }
 
@@ -188,7 +196,7 @@ function Proof({id,seed,report,coach,pending,remember}) {
       {misses.includes(step) && <p className="train-answer" role="status">{part[3]}</p>}
     </> : <>
       <p>{gap}</p>
-      <Numeric prompt="Deine Zahl" pending={pending} remember={remember} answer={answer} hint={why} steps={[why]} assisted={misses.length>0} report={report} coach={coach}/>
+      <ShortAnswer prompt="Deine Zahl" pending={pending} remember={remember} answer={answer} hint={why} steps={[why]} assisted={misses.length>0} report={report} coach={coach}/>
       <label>Eigene Begründung für den schwierigsten Schritt
         <textarea className="field w-full" maxLength={2000} value={draft} onChange={e=>{setDraft(e.target.value);remember({draft:e.target.value});}} rows={3}/>
       </label>

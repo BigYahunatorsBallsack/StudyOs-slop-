@@ -15,11 +15,12 @@ import { stampChanges, mergeData } from "../../src/lib/sync.js";
 
 describe("Übungen im Browser",()=>{
   it("verknüpft alle Übungen mit dem richtigen Fach und wechselt Varianten",()=>{
-    expect(new Set(skills.map(s=>s.id)).size).toBe(22);
+    expect(new Set(skills.map(s=>s.id)).size).toBe(23);
     for(const s of skills.filter(s=>s.book)) expect(books.find(b=>b.id===s.book)?.subject).toBe(s.subject);
     for(const [id] of kinds) for(let n=0;n<40;n++) {
       const seed=n*16177799, q=question(id,seed);
-      expect(Number.isInteger(q.answer)).toBe(true);
+      if (id==="wordIndex" && seed%2===1) expect(q.answer).toMatch(/^[ab]{2,6}$/);
+      else expect(Number.isInteger(q.answer)).toBe(true);
       expect(question(id,nextSeed(id,seed))).not.toEqual(q);
       if(id==="paths") {
         const walk=i=>i===5?1:q.edges.filter(([u])=>u===i).reduce((s,[,v])=>s+walk(v),0);

@@ -1,8 +1,11 @@
+import { wordQuestion } from "./wordNumbers.js";
+
 // Reproduzierbare Aufgaben. Aus demselben Startwert entstehen Text, Daten und Rechnung.
 export const kinds = [
   ["teams","DS","Teams und Rollen","zaehlen"],
   ["paths","DS","Wege im Graphen","graphen"],
   ["sets","DS","Teilmengen","bijektionen"],
+  ["wordIndex","DS","Wortnummern","bijektionen"],
   ["address","ERA","Byteadressen","speicher"],
   ["time","ERA","Kritischer Pfad","takt"],
   ["cycles","ERA","Befehlstakte","takt"],
@@ -24,6 +27,11 @@ function numbers(seed) {
 }
 export function question(kind, seed) {
   const rand=numbers(seed);
+  if (kind==="wordIndex") {
+    // nextSeed addiert eine ungerade Zahl. So wechselt die Richtung bei jeder Variante.
+    const length=rand(2,6);
+    return wordQuestion(rand(2**length-1,2**(length+1)-2), (seed & 1) === 1);
+  }
   if (kind==="union") {
     const ab=rand(2,10), a=ab+rand(4,17), b=ab+rand(3,18), none=rand(0,9), n=a+b-ab+none;
     return {prompt:"Von "+n+" Personen besuchen "+a+" das Tutorium, "+b+" die Vorlesung und "+ab+" beide Veranstaltungen. Wie viele besuchen keine der beiden?",

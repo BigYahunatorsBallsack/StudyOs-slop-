@@ -146,9 +146,10 @@ export default function App() {
         setTab("lernen");
         return;
       }
-      if (/^#lernhefte(?:=[a-z-]+)?$/.test(hash)) {
+      const lessonLink = /^#lernhefte(?:=([a-z-]+)(\/beispiel)?)?$/.exec(hash);
+      if (lessonLink) {
         window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
-        setWorkbook({ id: hash.split("=")[1] });
+        setWorkbook({ id: lessonLink[1], step:lessonLink[2] ? 2 : 0 });
         setLearnTab("hefte");
         setTab("lernen");
         return;

@@ -8,6 +8,7 @@ import { javaTasks } from "./javaTasks.js";
 import { javaTaskIndex, subjectOf, topicFor, recordAttempt, fromBlock } from "../lib/workbooks.js";
 import { JavaPractice } from "./JavaPractice.jsx";
 import { PortLab } from "./PortLab.jsx";
+import { WordNumbers } from "./WordNumbers.jsx";
 import { books } from "./workbooks.js";
 
 const phases = ["Einstieg", "Theorie", "Beispiel", "Aufgaben", "Lösungen", "Selbsttest"];
@@ -24,7 +25,7 @@ function readPlace() {
   return null;
 }
 
-const searchText = new Map(books.map(book => [book.id, norm([book.subject, book.title, book.goal, ...book.opening,
+const searchText = new Map(books.map(book => [book.id, norm([book.subject, book.title, book.goal, book.example, ...book.opening,
     ...book.lessons.flatMap(l => [l.title, ...l.body]), ...book.tasks.map(t => t[0])].join(" "))]));
 
 export function Workbooks({ db }) {
@@ -41,6 +42,7 @@ export function Workbooks({ db }) {
   const subject = subjectOf(db.mod(block?.moduleId));
   const modules = data.modules.filter(m => !m.archived);
   const target = useRef(null);
+  const example = useRef(null);
   const matching = modules.filter(m => subjectOf(m) === book?.subject);
   const moduleId = matching.find(m => m.id === (block?.moduleId || request?.moduleId))?.id || matching[0]?.id;
   const step = request?.step ?? (book && block?.title?.endsWith("· Aufgaben und Selbsttest") ? 3 : 0);
@@ -49,7 +51,7 @@ export function Workbooks({ db }) {
   const requested = !!request;
   const java = request?.id === "java" || exercise >= 0 || block?.title?.startsWith("Java-Training · ");
   useEffect(() => {
-    if (requested) target.current?.scrollIntoView({ block: "start" });
+    if (requested) (example.current || target.current)?.scrollIntoView({ block: "start" });
   }, [requested, book, step, index, java, exercise]);
   const choose = (b, phase = 0, part = 0) => db.setWorkbook({ id: b.id, moduleId: block?.moduleId || request?.moduleId, step: phase, index: part, fromTraining:request?.fromTraining });
   function togglePlace() {
@@ -128,6 +130,7 @@ export function Workbooks({ db }) {
         </div>
       </Card>
       <Card key={book.id + step} title={phases[step] + " · " + minutes[step] + " min"}>
+        {step===2 && <div ref={example} style={{scrollMarginTop:"9rem"}} />}
         <Phase index={index} setIndex={i => choose(book,1,i)} book={book} step={step} db={db} modules={matching} preferred={block?.moduleId || request?.moduleId} />
         <div className="wb-nav">
           {step > 0 && <button className="btn btn-ghost" onClick={() => choose(book, step-1)}>Zurück</button>}
@@ -146,13 +149,16 @@ function Phase({ index, setIndex, book: b, step, db, modules, preferred }) {
     {b.lessons.map((l,i) => <p key={l.title}>{i+1} · {l.title}</p>)}
   </>;
   if (step === 1) return <Theory book={b} index={index} setIndex={setIndex} />;
+  if (step === 2 && b.id === "bijektionen") return <>
+    <WordNumbers book={b} train={()=>db.train({view:"generator",subject:"DS",skill:"wordIndex"})}/>
+    <details>
+      <summary>Warum funktioniert die Regel für jede Länge?</summary>
+      <WorkedExample book={b} />
+    </details>
+  </>;
   if (step === 2) return <>
     <h3>Vor dem Beispiel</h3><p>{b.warm}</p><details><summary>Antwort prüfen</summary><p>{b.recall}</p></details>
-    <h3>Durchgerechnetes Beispiel</h3><p>{b.example}</p>
-    {b.code && <pre><code>{b.code}</code></pre>}
-    <ReadingTable rows={b.table} title={b.title} />
-
-    {b.steps.map((text,i) => <p key={i}><strong>{i+1}. </strong>{text}</p>)}
+    <h3>Durchgerechnetes Beispiel</h3><WorkedExample book={b} />
   </>;
   if (step === 3 || step === 4) return b.tasks.map(([title,task,hint,answer,code],i) =>
     <section key={title}>
@@ -164,6 +170,15 @@ function Phase({ index, setIndex, book: b, step, db, modules, preferred }) {
         <details><summary>Musterlösung {i+1}</summary><p>{answer}</p>{code && <pre><code>{code}</code></pre>}</details>}
     </section>);
   return <SelfCheck db={db} book={b} modules={modules} preferred={preferred} />;
+}
+
+function WorkedExample({book}) {
+  return <>
+    <p>{book.example}</p>
+    {book.code && <pre><code>{book.code}</code></pre>}
+    <ReadingTable rows={book.table} title={book.title} />
+    {book.steps.map((text,i) => <p key={i}><strong>{i+1}. </strong>{text}</p>)}
+  </>;
 }
 
 function SelfCheck({ db, book, modules, preferred }) {
