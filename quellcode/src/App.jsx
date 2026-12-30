@@ -147,9 +147,9 @@ export default function App() {
         return;
       }
       const lessonLink = /^#lernhefte(?:=([a-z-]+)(\/beispiel)?)?$/.exec(hash);
-      if (hash==="#mitmachen" || lessonLink) {
+      if (hash==="#mitmachen" || hash==="#uepa" || lessonLink) {
         window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
-        setWorkbook(lessonLink ? { id:lessonLink[1], step:lessonLink[2] ? 2 : 0 } : {id:"mitmachen"});
+        setWorkbook(lessonLink ? { id:lessonLink[1], step:lessonLink[2] ? 2 : 0 } : {id:hash==="#uepa"?"uepa":"mitmachen"});
         setLearnTab("hefte");
         setTab("lernen");
         return;

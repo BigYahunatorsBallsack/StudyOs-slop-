@@ -2,6 +2,7 @@ import React, { useMemo } from "react";
 import { fmtMin, fmtShort, iso, nowHM } from "../lib/util.js";
 import { missed, minutesOf, studySlots } from "../lib/agenda.js";
 import { blockLesson } from "../lib/blockTraining.js";
+import { unitForBlock } from "../lib/uepa.js";
 import { subjectOf } from "../lib/workbooks.js";
 
 export function PracticeLink({db,block,className="link-btn",close}) {
@@ -13,6 +14,7 @@ export function PracticeLink({db,block,className="link-btn",close}) {
 }
 
 export function MaterialLink({ db, block, className = "link-btn" }) {
+  if (unitForBlock(block)) return <button className={className} onClick={()=>db.readBlock(block)}>ÜPA-Training öffnen</button>;
   const java = block.title?.startsWith("Java-Training · ");
   if (!java && !block.practiceId && !block.title?.endsWith("· Aufgaben und Selbsttest") &&
       !block.title?.endsWith("· Einstieg, Theorie und Beispiel") &&

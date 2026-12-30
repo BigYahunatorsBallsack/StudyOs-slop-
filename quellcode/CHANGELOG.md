@@ -2,6 +2,11 @@
 
 ## Unveröffentlicht
 
+## 3.10.0
+- **ÜPA-Lernpfad für EIDIP** – Vier Lernstunden mit kurzen Erklärungen und Selbstchecks zu Rastern, Wegen, Rekursion und Objekten.
+- **Java mit eigenen Tests** – Öffne die Vorlagen in IntelliJ und übernimm den Ergebniscode aus der Konsole. StudyOS zeigt, welche Methoden du wiederholen solltest.
+- **90 Minuten Generalprobe** – Drei neue Aufgaben und Zeitmarken zum Wechseln und Prüfen. Plane die Einheiten direkt im Kalender.
+
 ## 3.9.0
 - **Alle zehn Lernhefte zum Ausprobieren** – Öffne die Mitmachbeispiele über Lernhefte oder Training. Du kannst sie nach Fach filtern und auch offline nutzen.
 - **Quadrate, Bäume und PINs** – Ergänze den Rand eines Quadrats, verändere Kanten im Graphen oder vergleiche zwei Zählregeln.

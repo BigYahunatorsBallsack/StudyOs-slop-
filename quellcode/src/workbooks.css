@@ -230,3 +230,27 @@
 @container (min-width:36rem) {
   .try-player { grid-template-columns:repeat(4,minmax(0,1fr)); }
 }
+/* EIDIP · lokale ÜPA-Vorbereitung */
+.uepa-progress { display:grid; grid-template-columns:repeat(4,1fr); gap:.45rem; margin-top:1rem; }
+.uepa-progress span { height:.65rem; background:var(--line-strong); }
+.uepa-progress .passed { background:var(--ok-text); }
+.uepa-progress .pending { background:var(--accent-text); }
+.uepa .study-pills button { min-height:44px; margin:0; max-width:100%; overflow-wrap:anywhere; }
+.uepa .btn { margin:.5rem 0; }
+.uepa .section-title { margin:.2rem 0 .45rem; }
+.uepa .wb-entry { padding:.85rem 0; }
+.uepa .wb-search input { font:1rem/1.5 monospace; }
+.uepa .uepa-clock { color:var(--ink); font:700 1.5rem/1.5 monospace; }
+.uepa-check { border-left:3px solid var(--ink); padding-left:.75rem; margin-block:1rem; }
+.uepa-check [role=status] strong { color:var(--accent-text); }
+.uepa-help,.uepa-result { display:flex; flex-wrap:wrap; align-items:center; gap:.3rem .6rem; min-height:44px; }
+.uepa-result { border-bottom:1px solid var(--line-strong); justify-content:space-between; }
+.uepa-help { cursor:pointer; padding-block:.45rem; }
+.uepa-help input { width:1.15rem; height:1.15rem; }
+.uepa pre { font-size:.9rem; white-space:pre-wrap; overflow-wrap:anywhere; }
+.uepa summary { scroll-margin-block:6rem; }
+.uepa-grid { padding:.1rem .85rem .5rem; background:var(--surface-2); }
+.uepa-cells { display:grid; grid-template-columns:repeat(4,1fr); gap:.28rem; max-width:17rem; margin:.8rem auto; }
+.uepa-cells button { border:1px solid var(--line-strong); min-height:44px; font:700 1.25rem monospace; color:var(--ink); background:var(--bg); }
+.uepa-cells button[aria-pressed=true] { color:var(--on-ink); background:var(--ink); }
+.uepa-grid [role=status] { text-align:center; font-variant-numeric:tabular-nums; }

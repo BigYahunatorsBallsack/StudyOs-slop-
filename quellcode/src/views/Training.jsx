@@ -86,6 +86,11 @@ function Session({ db, storageKey }) {
           <strong>{unfinished.length ? "Weiterüben" : "Wiederholung fällig"} · {next.title}</strong>
           <span>{next.subject} · {unfinished.length>0 ? unfinished.length+" angefangen · " : ""}{due.length} fällig</span>
         </button>}
+        {(subject==="EIDIP" || subject==="Gemischt") && <button className="wb-entry wb-resume"
+          onClick={()=>{db.setWorkbook({id:"uepa"});db.goLearn("hefte");}}>
+          <strong>ÜPA-Lernpfad · EIDIP</strong>
+          <span>Randfälle, Wege, Rekursion und Objekte · Java-Tests und 90 Minuten Generalprobe</span>
+        </button>}
         <LabLinks subject={subject} history={state.history} open={view=>change({view,skill:""})}/>
         <button className="link-btn" onClick={()=>{db.setWorkbook({id:"mitmachen",subject});db.goLearn("hefte");}}>Mitmachbeispiele öffnen →</button>
         <p className="wb-label">Übungsrunde · ca. 15 Minuten</p>

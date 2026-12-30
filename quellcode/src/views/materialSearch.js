@@ -12,6 +12,8 @@ function entry(key, label, title, sub, item, extra = "") {
 }
 
 const index = [
+  entry("uepa","Java-Training","ÜPA-Lernpfad","EIDIP · 4 Einheiten und Generalprobe",{id:"uepa"},
+    "UEPA Probe-ÜPA Programmierprüfung Randfelder Reichweite Weglänge Vererbung Interfaces"),
   entry("demo-shelf","Lernhefte","Mitmachbeispiele","DS · ERA · EIDIP",{id:"mitmachen"},"Interaktive Beispiele"),
   ...demos.map(d=>entry("demo-"+d.id,"Mitmachbeispiel",d.title,books.find(b=>b.id===d.id).subject,
     demoTarget(d),d.intro)),

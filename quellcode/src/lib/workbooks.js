@@ -44,6 +44,6 @@ export function javaTaskIndex(title, tasks) {
   return tasks.findIndex(t => t.name.toLowerCase() === match[2].trim().toLowerCase());
 }
 
-export function nextStudySlot(data, now = new Date()) {
-  return studySlots(data, 60, now, "", 1)[0] || null;
+export function nextStudySlot(data, now = new Date(), minutes = 60) {
+  return studySlots(data, minutes, now, "", 1)[0] || null;
 }

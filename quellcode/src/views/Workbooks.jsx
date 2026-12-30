@@ -6,6 +6,8 @@ import { fmtShort, iso } from "../lib/util.js";
 import { PlanLesson } from "./PlanLesson.jsx";
 import { javaTasks } from "./javaTasks.js";
 import { javaTaskIndex, subjectOf, topicFor, recordAttempt, fromBlock } from "../lib/workbooks.js";
+import { Uepa } from "./Uepa.jsx";
+import { unitForBlock } from "../lib/uepa.js";
 import { JavaPractice } from "./JavaPractice.jsx";
 import { PortLab } from "./PortLab.jsx";
 import { WordNumbers } from "./WordNumbers.jsx";
@@ -69,6 +71,8 @@ export function Workbooks({ db }) {
     } catch { setError(true); }
   }
   const terms = norm(query).trim().split(/\s+/);
+  const planned=unitForBlock(block);
+  if (request?.id==="uepa" || planned) return <Uepa db={db} planned={planned}/>;
   if (shelf) return <div ref={target} className="workbooks"><DemoShelf db={db}/></div>;
   const catalog = book || java ? [] : books.map(b => {
     const dates = modules.filter(m => subjectOf(m) === b.subject).map(m => topicFor(data,b,m.id)?.practice?.due).filter(Boolean);
@@ -99,6 +103,7 @@ export function Workbooks({ db }) {
         <strong>Java-Training · 22 Aufgaben</strong>
         <span>Vorübungen, Hinweise und Originalaufgaben von CSES und USACO</span>
       </button>
+      <button className="link-btn" onClick={()=>db.setWorkbook({id:"uepa"})}>ÜPA-Lernpfad · 4 Einheiten und Generalprobe →</button>
       <label className="wb-search">Lernhefte durchsuchen
         <input type="search" className="field" placeholder="Fach oder Thema, etwa DS oder ReadB" value={query} onChange={e => setQuery(e.target.value)} />
       </label>

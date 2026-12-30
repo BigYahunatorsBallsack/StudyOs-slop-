@@ -1,4 +1,17 @@
-# StudyOS 3.9 · Training und Lernplanung
+# StudyOS 3.10 · Training und Lernplanung
+
+## Vorbereitung auf die ÜPA
+
+**Lernen → Training → EIDIP → ÜPA-Lernpfad** oder `#uepa` öffnet die Vorbereitung. Der Einstieg ist auch über Lernhefte, Java-Training und die Suche erreichbar. Bei aktivem EIDIP-Modul kannst du jede Einheit als Lernblock einplanen. Der Eintrag entsteht erst beim Speichern. Lass den Titel stehen, um aus der Lernwoche direkt zur Übung zu springen.
+
+1. Prüfe bei Reichweiten beide Achsen und schneide Suchfenster am Arrayrand ab.
+2. Unterscheide geometrischen Abstand, direkte Kante und vollständigen Weg.
+3. Behandle Ziel, Sackgasse und Zyklus. Räume für alternative Wege den aktuellen Pfad wieder auf.
+4. Überschreibe Instanzmethoden, filtere nach einem Interface und verfolge eine Kette bis zum ersten Objekt.
+
+Pro Stunde sind 10 Minuten Theorie, 10 Minuten Selbstcheck, 35 Minuten Java und 5 Minuten Fehleranalyse vorgesehen. Speichere die jeweilige Vorlage und starte sie mit Java 17 oder neuer, etwa `java UepaFeld.java`. Die Tests laufen lokal. In der letzten Zeile steht der Ergebniscode. Eine 1 bedeutet, dass die zugehörige Testgruppe bestanden ist. Übernimm den Code in der passenden Einheit. Nur die letzte Auswertung pro Einheit und der Stand des Lernpfads bleiben lokal je Konto oder Gast. Selbstchecks kannst du beliebig wiederholen.
+
+Die Generalprobe enthält drei andere Aufgaben. Ihr Timer läuft unabhängig von der normalen Probeklausur weiter, wenn die App geschlossen wird. Er dient der Zeiteinteilung. Deine Java-Datei bleibt in deiner IDE. Die Aufgaben sind eigenständige Übungen ohne Vorhersage des Prüfungsstoffs.
 
 ## Mitmachbeispiele
 

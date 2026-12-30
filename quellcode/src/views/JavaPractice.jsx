@@ -73,6 +73,7 @@ export function JavaPractice({ open, db, exercise, preferred, planned }) {
         {practiceBlock:db.workbook.block.id} : {view:"javaLab",skill:warmup || "count",subject:"EIDIP"})}>
         {warmup?"Passende Java-Vorübung":"Java-Spielplatz öffnen"}
       </button>
+      {!single && <div><button className="link-btn" onClick={()=>db.setWorkbook({id:"uepa"})}>Zur ÜPA-Vorbereitung →</button></div>}
       {!single && downloads}
       <details>
         <summary>{single ? "Übungsdateien und IntelliJ" : "In IntelliJ starten"}</summary>
