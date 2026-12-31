@@ -1,6 +1,7 @@
 import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useMinute } from "../app/useMinute.js";
 import { WD, WD_LONG } from "../lib/constants.js";
-import { fmtMin, fmt, iso, nowHM, wdIdx } from "../lib/util.js";
+import { fmtMin, fmt, fmtShort, iso, nowHM, wdIdx } from "../lib/util.js";
 import { isReserve, minutesOf, missed, studyWeek } from "../lib/agenda.js";
 import { blockDone } from "../lib/blocks.js";
 import { shortName } from "../lib/modules.js";
@@ -9,7 +10,7 @@ import { MaterialLink } from "../ui/StudyActions.jsx";
 import { Card } from "../ui/primitives.jsx";
 import { Select } from "../ui/select.jsx";
 
-function StudyRow({ db, b, late, target }) {
+function StudyRow({ db, b, late, target, replacement }) {
   const focus=useRef(null);
   useLayoutEffect(()=>{
     if (target) {
@@ -20,6 +21,7 @@ function StudyRow({ db, b, late, target }) {
   const mod = db.mod(b.moduleId);
   const name = subjectOf(mod) || shortName(mod?.name) || "Lernblock";
   const length = minutesOf(b);
+  const learned=db.credit(b);
   const edit = () => db.openForm("block", b);
   return <li className="study-row" style={{ "--mod": mod?.color || "var(--ink)" }}>
     <button className="study-check" aria-pressed={!!b.done}
@@ -29,13 +31,17 @@ function StudyRow({ db, b, late, target }) {
     <div>
       <button ref={focus} className="study-edit" onClick={edit}>
         <span className="study-meta"><b>{b.start}–{b.end}</b> · {name}
-          {late && <em> · verpasst</em>}{b.done && " · erledigt"}</span>
+          {late && !replacement && <em> · verpasst</em>}{b.done && " · erledigt"}</span>
         <span className={b.done ? "line-through" : ""}>{b.title}</span>
       </button>
-      {!b.done && <div className="study-actions">
+      {replacement && <button className="link-btn study-replaced" onClick={()=>db.showStudyBlock(replacement)}>
+        {replacement.done ? "Bereits erledigt" : "Neu geplant"} · {fmtShort(replacement.date)} {replacement.start} →
+      </button>}
+      {!b.done && !replacement && learned>0 && <p className="study-caption">{fmtMin(learned)} gelernt · {fmtMin(length-learned)} übrig</p>}
+      {!b.done && !replacement && <div className="study-actions">
         <MaterialLink db={db} block={b} />
         <button className="link-btn" onClick={() => db.focus({ blockId:b.id, moduleId:b.moduleId || "", kind:b.kind,
-          minutes:Math.min(90,Math.max(5,length)) })}>Timer</button>
+          minutes:Math.min(90,Math.max(5,length)) })}>{learned>0 ? "Weiterlernen" : "Timer"}</button>
         <button className="link-btn" onClick={edit}>{late ? "Nachholen" : "Bearbeiten"}</button>
       </div>}
     </div>
@@ -44,6 +50,7 @@ function StudyRow({ db, b, late, target }) {
 
 const labels = { open:"Offen", missed:"Verpasst", reserve:"Reserve", all:"Alle" };
 export function StudyWeek({ db, days }) {
+  useMinute();
   const { blocks, modules } = db.data;
   const today = iso(), time = nowHM();
   const [target] = useState(() => days.includes(db.planTarget?.date) ? db.planTarget : null);
@@ -53,8 +60,8 @@ export function StudyWeek({ db, days }) {
   const ids = useMemo(() => new Set(blocks?.filter(b => days.includes(b.date)).map(b => b.moduleId)), [blocks, days]);
   const available = modules.filter(m => ids.has(m.id));
   const selected = available.some(m => m.id === subject) ? subject : "";
-  const { daily, totals, filters, counts } = useMemo(() => studyWeek(blocks, days, selected, today, time),
-    [blocks, days, selected, today, time]);
+  const { daily, totals, filters, counts, replaced, hidden } = useMemo(() => studyWeek(blocks, days, selected, today, time, db.credit),
+    [blocks, days, selected, today, time, db.credit]);
   const peak = Math.max(1, ...daily.map(d => d.total + d.reserve));
   const groups = daily.filter(d => !picked || picked === d.date)
     .map(d => ({ ...d, rows:d.list.filter(filters[status]) })).filter(d => d.rows.length);
@@ -93,6 +100,7 @@ export function StudyWeek({ db, days }) {
       <p className="study-caption">Min. ohne Reserve · {picked ?
         <button className="link-btn" onClick={() => setPicked("")}>Ganze Woche</button> : "Tag auswählen"}</p>
       {totals.video > 0 && <p className="study-caption">Noch {fmtMin(totals.video)} Video und {fmtMin(totals.open-totals.video)} aktive Lernzeit</p>}
+      {hidden>0 && <p className="study-caption">{hidden===1?"Ein früherer Videotermin bleibt":"Frühere Videotermine ("+hidden+") bleiben"} unter „Alle“ sichtbar. Für das Lernziel zählt nur der aktuelle Termin.</p>}
     </Card>
     <div className="study-pills" role="group" aria-label="Filter für die Lernwoche">
       {Object.keys(labels).map(k => <button key={k} aria-pressed={status === k} onClick={() => setStatus(k)}>
@@ -108,9 +116,9 @@ export function StudyWeek({ db, days }) {
     {groups.map(d => <section key={d.date} className="study-day">
       <div className="study-head">
         <h3>{d.date === today ? "Heute" : WD_LONG[wdIdx(d.date)]} · {d.date.slice(8)}.{d.date.slice(5,7)}.</h3>
-        <span>{fmtMin(d.rows.reduce((sum,b) => sum + minutesOf(b),0))}{d.rows.every(isReserve) ? " Reserve" : ""}</span>
+        <span>{fmtMin(d.rows.reduce((sum,b) => sum + (replaced.has(b.id)?0:minutesOf(b)-((status==="open" || status==="missed")?db.credit(b):0)),0))}{d.rows.every(isReserve) ? " Reserve" : ""}</span>
       </div>
-      <ul>{d.rows.map(b => <StudyRow key={b.id} target={!!target?.id && target.id===b.id} b={b} db={db} late={missed(b,today,time)} />)}</ul>
+      <ul>{d.rows.map(b => <StudyRow key={b.id} target={!!target?.id && target.id===b.id} b={b} db={db} replacement={replaced.get(b.id)} late={missed(b,today,time)} />)}</ul>
     </section>)}
   </div>;
 }

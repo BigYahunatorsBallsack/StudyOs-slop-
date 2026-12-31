@@ -10,7 +10,7 @@ export function loadTimer() {
     const t = JSON.parse(localStorage.getItem(TIMER_KEY) || "null");
     if (!t || typeof t !== "object") return base;
     const out = { ...base, mode: t.mode === "break" ? "break" : "focus", length: num(t.length, 25, 1, 180), brk: num(t.brk, 5, 1, 60), moduleId: String(t.moduleId || ""), topicId: String(t.topicId || ""), ...(t.kind && { kind: String(t.kind) }), ...(t.note && { note: String(t.note).slice(0, 200) }),
-      ...(t.homeworkId && { homeworkId: String(t.homeworkId) }), ...(t.runId && { runId: String(t.runId).slice(0, 24) }), ...(t.blockId && { blockId: String(t.blockId) }) };
+      ...(t.studyRef && { studyRef:String(t.studyRef) }), ...(t.homeworkId && { homeworkId: String(t.homeworkId) }), ...(t.runId && { runId: String(t.runId).slice(0, 24) }), ...(t.blockId && { blockId: String(t.blockId) }) };
     out.remaining = num(t.remaining, (out.mode === "focus" ? out.length : out.brk) * 60, 0, 180 * 60);
     if (t.running && Number(t.endAt) > Date.now() - 12 * 3600 * 1000) { out.running = true; out.endAt = Number(t.endAt); }
     return out;
@@ -37,7 +37,7 @@ export function ringBlocks(n, r, c) {
    Phase steht in Serverzeit (Geräteuhr plus Versatz), damit eine falsch gehende Uhr die Restzeit nicht verschiebt.
    Jeder Fokus-Durchgang trägt eine Kennung (`runId`); die Lerneinheit dazu heißt danach, damit sie nur einmal entsteht. */
 
-const LIVE_FIELDS = ["mode", "length", "brk", "moduleId", "topicId", "kind", "note", "blockId", "homeworkId"];
+const LIVE_FIELDS = ["mode", "length", "brk", "moduleId", "topicId", "kind", "note", "blockId", "homeworkId", "studyRef"];
 
 /** Timer-Zustand als synchronisierter Eintrag; `offset` = Versatz der Geräteuhr zur Serverzeit in ms. */
 export function toLive(t, offset = 0) {
@@ -52,7 +52,7 @@ export function fromLive(live, base, offset = 0, now = Date.now()) {
   const mode = live.mode === "break" ? "break" : "focus";
   const length = num(live.length, base.length, 1, 180), brk = num(live.brk, base.brk, 1, 60);
   const out = { ...base, mode, length, brk, moduleId: String(live.moduleId || ""), topicId: String(live.topicId || "") };
-  for (const k of ["kind", "note", "blockId", "homeworkId"]) { if (live[k]) out[k] = String(live[k]); else delete out[k]; }
+  for (const k of ["kind", "note", "blockId", "homeworkId", "studyRef"]) { if (live[k]) out[k] = String(live[k]); else delete out[k]; }
   if (live.id) out.runId = String(live.id); else delete out.runId;
   const endAt = Number(live.endAt) - offset;
   if (live.running && Number.isFinite(endAt) && endAt > now - 12 * 3600 * 1000) { out.running = true; out.endAt = endAt; }

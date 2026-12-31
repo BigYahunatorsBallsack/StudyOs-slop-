@@ -1,13 +1,32 @@
 import { toMin, toHM, personalBusy, windowsOf, freeGaps } from "./blocks.js";
 import { addDays, iso, wdIdx, byTime, isStudyBreak } from "./util.js";
+import { duration } from "./blockFocus.js";
+import { isAutomatic } from "./autoPlan.js";
 import { DONE_HW } from "./constants.js";
 
-export const minutesOf = b => Math.max(0, toMin(b.end) - toMin(b.start));
+export const minutesOf = duration;
 export const isReserve = b => !!b.reserve || !!b.title?.startsWith("Reserve · ");
 export const missed = (b, today, time) => !b.done && !isReserve(b) &&
   (b.date < today || (b.date === today && b.end <= time));
 
-export function workload(blocks) {
+// Nur verpasste, unveränderte automatische Vorschläge aus der offenen Liste
+// nehmen. Der Verlauf bleibt unter „Alle“ erhalten, auch über Wochengrenzen.
+export function replacedVideos(blocks = [], today, time) {
+  const current=new Map(), replaced=new Map();
+  const videos=blocks.filter(b=>b.videoKey && !isReserve(b)).sort(byTime);
+  const key=b=>JSON.stringify([b.moduleId,b.videoKey]);
+  for (const b of videos) {
+    const k=key(b), old=current.get(k);
+    if (!old || b.done || (!old.done && missed(old,today,time))) current.set(k,b);
+  }
+  for (const b of videos) {
+    const other=current.get(key(b));
+    if (other!==b && isAutomatic(b) && missed(b,today,time)) replaced.set(b.id,other);
+  }
+  return replaced;
+}
+
+export function workload(blocks, credit = _b=>0) {
   let total = 0, finished = 0, reserve = 0, video = 0, count = 0, done = 0;
   for (const b of blocks) {
     const min = minutesOf(b);
@@ -15,27 +34,33 @@ export function workload(blocks) {
     total += min;
     count++;
     if (b.done) { finished += min; done++; }
-    else video += Math.min(min, Math.max(0, Number(b.videoMinutes) || 0));
+    else {
+      const elapsed=credit(b);
+      finished+=elapsed;
+      video+=Math.max(0,Math.min(min,Number(b.videoMinutes)||0)-elapsed);
+    }
   }
   return { total, finished, reserve, video, count, done, open: total - finished };
 }
 
 // The bars always show the whole week for the selected module. Only the list
 // is narrowed to a single date or status, so clearing a filter is always possible.
-export function studyWeek(blocks, days, moduleId, today, time) {
+export function studyWeek(blocks, days, moduleId, today, time, credit = _b=>0) {
+  const replaced=replacedVideos(blocks,today,time);
+  const active=b=>!replaced.has(b.id);
   const dates = new Set(days);
   const items = (blocks || []).filter(b => dates.has(b.date) && (!moduleId || b.moduleId === moduleId)).sort(byTime);
   const daily = days.map(date => {
     const list = items.filter(b => b.date === date);
-    return { date, list, ...workload(list) };
+    return { date, list, ...workload(list.filter(active),credit) };
   });
   const filters = {
-    open: b => !b.done && !isReserve(b),
-    missed: b => missed(b, today, time),
+    open: b => active(b) && !b.done && !isReserve(b),
+    missed: b => active(b) && missed(b, today, time),
     reserve: isReserve,
     all: () => true,
   };
-  return { daily, totals: workload(items), filters,
+  return { daily, replaced, hidden:items.filter(b=>!active(b)).length, totals: workload(items.filter(active),credit), filters,
     counts: Object.fromEntries(Object.entries(filters).map(([k, fn]) => [k, items.filter(fn).length])) };
 }
 

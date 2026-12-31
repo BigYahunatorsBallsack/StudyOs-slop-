@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useMemo, useCallback, Suspense, laz
 import { useZulip } from "./app/useZulip.js";
 import { useCloudSync } from "./cloud/useCloudSync.js";
 import { autoPlan } from "./lib/autoPlan.js";
+import { blockFocus, focusCredits, finishedBlock } from "./lib/blockFocus.js";
 import { blockDone } from "./lib/blocks.js";
 import { COLL, COLLS, DATA_VERSION, DONE_HW } from "./lib/constants.js";
 import { buildWeeklySeries, emptyData } from "./lib/data.js";
@@ -522,7 +523,7 @@ export default function App() {
     onLive: (rec) => change((d) => ({ ...d, settings: { ...d.settings, liveTimer: rec } })),
     hold: syncHold,
     onFocusDone: (init, blockId) => {
-      if (blockId) patch("blocks", blockId, blockDone(true));
+      if (finishedBlock(dataRef.current,init,blockId)) patch("blocks", blockId, blockDone(true));
       logFocus(init);
     },
     onBreakDone: () => toast("Pause vorbei. Weiter geht's!"),
@@ -598,12 +599,14 @@ export default function App() {
     return () => { el.removeEventListener("touchstart", start); el.removeEventListener("touchend", end); };
   }, [ready]);
 
+  const credit = useMemo(()=>focusCredits(data.logs),[data.logs]);
   const db = {
+    credit, hasTimer:!!(timer.running || timer.runId),
     workbook, setWorkbook, weekMode, setWeekMode,
     trainingRequest, setTrainingRequest,
     train: (request) => { setTrainingRequest(request); setLearnTab("training"); goTab("lernen"); },
     planTarget, setPlanTarget,
-    showStudyBlock: block => { setPlanTarget({date:block.date,id:block.id}); setWeekMode("plan"); goTab("woche"); },
+    showStudyBlock: block => { setPlanVisit(v=>v+1); setPlanTarget({date:block.date,id:block.id}); setWeekMode("plan"); goTab("woche"); },
     goStudyPlan: () => { setWeekMode("plan"); goTab("woche"); },
     readBlock: block => { setWorkbook({ block }); setLearnTab("hefte"); setTab("lernen"); },
     data, coachText, clearPackage: () => setCoachText(""), getData: () => dataRef.current, mod: (id) => modMap[id], openForm, patch, change, toast, env: ENV, saveState, updateReady,
@@ -700,7 +703,15 @@ export default function App() {
     },
     goModule: (id) => { setModuleId(id); setTab("module"); },
     /* Fokus-Timer für eine bestimmte Aufgabe starten (aus „Was jetzt?“ und Lernblöcken) */
-    focus: (opts) => { timerApi.focus(opts); setLearnTab("timer"); setTab("lernen"); },
+    focus: (opts) => {
+      setLearnTab("timer"); setTab("lernen");
+      if (timer.running || timer.runId) {
+        toast("Dein Timer ist noch aktiv. Du kannst ihn hier fortsetzen oder beenden.");
+        return;
+      }
+      const block = opts.blockId && data.blocks?.find(b=>b.id===opts.blockId);
+      timerApi.focus(block ? blockFocus(block,credit(block),opts.minutes) : opts);
+    },
     goLearn: (sub, mid) => { setLearnTab(sub); if (mid !== undefined) setCardFilter(mid); setTab("lernen"); },
     goMore: (sub) => { setMoreTab(sub); setTab("mehr"); },
     /* Daten & Einstellungen mit offener Gruppe, optional zu einer Einstellung gescrollt (lib/settings.js) */

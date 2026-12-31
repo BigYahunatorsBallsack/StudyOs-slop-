@@ -9,6 +9,9 @@ import { byOrder, diffDays, fmt, fmtH, fmtMin, fmtShort, iso, saveFile, sum, uid
 import { Bar, Card, Dot, Empty, Icon, Stat, Tabs } from "../ui/primitives.jsx";
 import { CardList, LogRow, MoreRows, useListLimit } from "../ui/rows.jsx";
 import { btnGhost, btnPrimary, focusRing, inputCls, inputFlex } from "../ui/styles.js";
+import { quickStart } from "../lib/quickStart.js";
+import { resolveStudy } from "../lib/blockFocus.js";
+import { MaterialLink } from "../ui/StudyActions.jsx";
 import { useRemaining } from "../ui/timer.jsx";
 import { ShareDeck } from "./Share.jsx";
 import { PlaceLinks } from "../ui/links.jsx";
@@ -62,12 +65,17 @@ export function TimerView({ db, timer }) {
   const topics = data.topics.filter((x) => x.moduleId === timer.moduleId).sort(byOrder);
   const m = db.mod(timer.moduleId);
   const ambient = ambientOf(data.settings);
+  const block = resolveStudy(data.blocks,timer.studyRef);
   return (
     <div className="space-y-4">
       <Card>
         <div className="flex flex-col items-center gap-4">
           <Tabs items={[["focus", "Fokus"], ["break", "Pause"]]} value={timer.mode} onChange={timer.setMode} label="Timer-Modus" />
-          <TimerClock timer={timer} color={timer.mode === "focus" ? m?.color || "var(--accent-2)" : "var(--ok)"} />
+          <div className={block ? "study-clock" : "flex flex-col items-center gap-3"}>
+            <TimerClock timer={timer} color={timer.mode === "focus" ? m?.color || "var(--accent-2)" : "var(--ok)"} />
+            <TimerButtons timer={timer} />
+          </div>
+          {block && timer.mode==="focus" && <BlockGuide key={timer.studyRef} db={db} block={block} timer={timer} />}
           {/* Pixel-Begleiter (nur Retro): tippt während der Fokusphase, schläft in der Pause */}
           <span className="px-buddy" data-state={timer.running ? "run" : "idle"} data-mode={timer.mode} aria-hidden="true" />
           <div className="grid w-full max-w-sm grid-cols-2 gap-2">
@@ -88,7 +96,7 @@ export function TimerView({ db, timer }) {
             <div>
               <label htmlFor="tm-len" className="mb-1 block text-xs text-slate-400">Fokusdauer</label>
               <Select id="tm-len" className={inputCls} value={timer.length} onChange={(e) => timer.setLength(Number(e.target.value))} disabled={timer.running}>
-                {[15, 25, 45, 50, 60, 90].map((n) => <option key={n} value={n}>{n} min</option>)}
+                {[...new Set([10, 15, 25, 45, 50, 60, 90, timer.length])].sort((a,b)=>a-b).map((n) => <option key={n} value={n}>{n} min</option>)}
               </Select>
             </div>
           </div>
@@ -108,11 +116,27 @@ export function TimerView({ db, timer }) {
               Signalton und Vibration am Ende einer Phase
             </label>
           </div>
-          <TimerButtons timer={timer} />
         </div>
       </Card>
     </div>
   );
+}
+
+function BlockGuide({ db, block, timer }) {
+  const prompt = timer.length<=10 && !db.credit(block) && quickStart(db.data,block);
+  return <div className="study-focus">
+    <strong>{block.title}</strong>
+    {prompt && <p className="mt-2 text-sm">{prompt.question}</p>}
+    {prompt?.answer && <details>
+      <summary>Lösung anzeigen</summary>
+      <p className="text-sm">{prompt.answer}</p>
+    </details>}
+    <div className="study-actions">
+      <MaterialLink db={db} block={block} inTimer />
+      <button className="link-btn" onClick={()=>db.showStudyBlock(block)}>Zum Lernblock</button>
+    </div>
+    {!timer.blockId && <p className="study-caption">Die Zeit zählt. Der Block bleibt offen.</p>}
+  </div>;
 }
 
 /* Restzeit und Pixel-Ring: aktualisiert sich jede Sekunde */

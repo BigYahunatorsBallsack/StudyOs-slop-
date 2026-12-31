@@ -2,6 +2,12 @@
 
 ## Unveröffentlicht
 
+## 3.11.0
+- **Mit zehn Minuten anfangen** – Starte in „Heute“ eine kurze Runde. Zu vielen Lernheften und ÜPA-Themen bekommst du eine Einstiegsfrage mit Lösung. Deine Fokuszeit zählt zum passenden Lernblock. Du siehst, wie viel noch übrig ist.
+- **Was jetzt? kennt deinen Plan** – Ein laufender Block oder eine heute verpasste Aufgabe passt sich an die verfügbare Zeit an. Im Timer kommst du direkt zum Lernmaterial.
+- **Aufzeichnungen einmal zählen** – Im Lernplan bleiben frühere automatische Videotermine unter „Alle“ sichtbar. Öffne den Kurs und prüfe deinen Videostand direkt am Block.
+- **Aktuelle Tagesansicht** – „Heute“ und der Lernplan wechseln zur richtigen Minute und aktualisieren sich nach dem Standby.
+
 ## 3.10.0
 - **ÜPA-Lernpfad für EIDIP** – Vier Lernstunden mit kurzen Erklärungen und Selbstchecks zu Rastern, Wegen, Rekursion und Objekten.
 - **Java mit eigenen Tests** – Öffne die Vorlagen in IntelliJ und übernimm den Ergebniscode aus der Konsole. StudyOS zeigt, welche Methoden du wiederholen solltest.

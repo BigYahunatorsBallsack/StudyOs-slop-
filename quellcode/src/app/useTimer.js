@@ -70,8 +70,8 @@ export function useTimer({ sound, onFocusDone, onBreakDone, onLog, live, onLive,
     if (hold || !timer.running || remainingOf(timer) > 0) return;
     signal();
     if (timer.mode === "focus") {
-      setTimer((t) => ({ ...t, running: false, mode: "break", remaining: t.brk * 60, blockId: null, note: "", homeworkId: "", runId: undefined }));
-      onFocusDone({ id: focusLogId(timer.runId), minutes: timer.length, moduleId: timer.moduleId, topicId: timer.topicId, kind: timer.kind || "Nacharbeiten", date: iso(), note: timer.note || "", ...(timer.homeworkId && { homeworkId: timer.homeworkId }) }, timer.blockId);
+      setTimer((t) => ({ ...t, running: false, mode: "break", remaining: t.brk * 60, blockId: null, studyRef:"", note: "", homeworkId: "", runId: undefined }));
+      onFocusDone({ id: focusLogId(timer.runId), minutes: timer.length, moduleId: timer.moduleId, topicId: timer.topicId, kind: timer.kind || "Nacharbeiten", date: iso(), note: timer.note || "", ...(timer.studyRef && { studyRef:timer.studyRef }), ...(timer.homeworkId && { homeworkId: timer.homeworkId }) }, timer.blockId);
     } else { setTimer((t) => ({ ...t, running: false, mode: "focus", remaining: t.length * 60, runId: undefined })); onBreakDone(); }
   }, [expiry, timer.running, timer.endAt, hold]);
 
@@ -83,21 +83,22 @@ export function useTimer({ sound, onFocusDone, onBreakDone, onLog, live, onLive,
     },
     pause: () => setTimer((t) => ({ ...t, running: false, remaining: Math.max(0, Math.ceil((t.endAt - Date.now()) / 1000)) })),
     reset: () => setTimer((t) => ({ ...t, running: false, remaining: (t.mode === "focus" ? t.length : t.brk) * 60, runId: undefined })),
-    setMode: (m) => setTimer((t) => ({ ...t, mode: m, running: false, remaining: (m === "focus" ? t.length : t.brk) * 60, runId: undefined })),
+    setMode: (m) => setTimer((t) => ({ ...t, ...(m!==t.mode ? { blockId:null, studyRef:"", note:"", homeworkId:"" } : {}), mode: m, running: false, remaining: (m === "focus" ? t.length : t.brk) * 60, runId: undefined })),
     setLength: (n) => setTimer((t) => ({ ...t, length: n, ...(t.mode === "focus" && !t.running ? { remaining: n * 60 } : {}) })),
-    set: (p) => setTimer((t) => ({ ...t, ...p })),
+    set: (p) => setTimer((t) => ({ ...t, ...(p.moduleId!==undefined && p.moduleId!==t.moduleId
+      ? { blockId:null, studyRef:"", note:"", homeworkId:"" } : {}), ...p })),
     stopAndLog: () => {
       const mins = Math.round((timer.length * 60 - remainingOf(timer)) / 60);
-      setTimer((t) => ({ ...t, running: false, remaining: t.length * 60, note: "", homeworkId: "", runId: undefined }));
-      if (mins >= 1) onLog({ id: focusLogId(timer.runId), minutes: mins, moduleId: timer.moduleId, topicId: timer.topicId, kind: timer.kind || "Nacharbeiten", date: iso(), note: timer.note || "", ...(timer.homeworkId && { homeworkId: timer.homeworkId }) });
+      setTimer((t) => ({ ...t, running: false, remaining: t.length * 60, blockId:null, studyRef:"", note: "", homeworkId: "", runId: undefined }));
+      if (mins >= 1) onLog({ id: focusLogId(timer.runId), minutes: mins, moduleId: timer.moduleId, topicId: timer.topicId, kind: timer.kind || "Nacharbeiten", date: iso(), note: timer.note || "", ...(timer.studyRef && { studyRef:timer.studyRef }), ...(timer.homeworkId && { homeworkId: timer.homeworkId }) });
     },
     /* Fokus-Timer für eine bestimmte Aufgabe sofort starten (aus „Was jetzt?“, Lernblöcken und dem ▶ an Einträgen).
        Ohne Minuten gilt die eingestellte Länge; `note` landet als Notiz in der Lerneinheit, `homeworkId` verknüpft sie mit der Abgabe. */
-    focus: ({ moduleId = "", minutes, kind = "Nacharbeiten", topicId = "", blockId = null, note = "", homeworkId = "" }) => {
+    focus: ({ moduleId = "", minutes, kind = "Nacharbeiten", topicId = "", blockId = null, studyRef = "", note = "", homeworkId = "" }) => {
       unlockAudio();
       setTimer((t) => {
         const n = Math.max(5, Math.min(120, Math.round(minutes ?? t.length)));
-        return { ...t, moduleId, topicId, kind, blockId, note, homeworkId, mode: "focus", length: n, remaining: n * 60, running: true, endAt: Date.now() + n * 60000, runId: uid() };
+        return { ...t, moduleId, topicId, kind, blockId, studyRef, note, homeworkId, mode: "focus", length: n, remaining: n * 60, running: true, endAt: Date.now() + n * 60000, runId: uid() };
       });
     },
   };

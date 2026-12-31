@@ -30,8 +30,10 @@ import { PullRefresh } from "../ui/pull.jsx";
 import { offDay } from "../lib/holidays.js";
 import { describeChange, feedChanges } from "../lib/feed.js";
 import { semesterSwitch } from "../lib/curriculum.js";
-import { isReserve, minutesOf, workload } from "../lib/agenda.js";
+import { isReserve, minutesOf, workload, replacedVideos } from "../lib/agenda.js";
 import { MaterialLink } from "../ui/StudyActions.jsx";
+import { useMinute } from "../app/useMinute.js";
+import { timeInBlock } from "../lib/blockFocus.js";
 import { blockDone } from "../lib/blocks.js";
 import { DueCrowding, ExamCountdown, RoomLabel } from "../ui/rows.jsx";
 import { UniDatesGroup } from "./UniDates.jsx";
@@ -42,6 +44,7 @@ import { focusItem } from "../ui/actions.jsx";
 
 /* ---------------- Heute ---------------- */
 export function Today({ db, onQuick, notice, whatNowOpen = false, setWhatNowOpen = () => {} }) {
+  useMinute();
   const active = planData(withoutArchived(db.data)), t = iso();
   const data = active.settings.flexibleClasses ? { ...active, sessions: active.sessions.filter((s) => !flexible(s, active.settings) || (s.date < t && /vorlesung/i.test(s.type))) } : active;
   /* Wird „Zu erledigen“ gerade leer, gibt es den Abschuss (nicht beim Öffnen der Seite) */
@@ -85,9 +88,10 @@ export function Today({ db, onQuick, notice, whatNowOpen = false, setWhatNowOpen
   const [nowOpen, setNowOpen] = [whatNowOpen, setWhatNowOpen];
   const blocksToday = (data.blocks || []).filter((b) => b.date === t);
   const plan = [...todays.map((s) => ({ s })), ...blocksToday.map((b) => ({ b, start: b.start }))].sort((a, b) => (a.s || a.b).start.localeCompare((b.s || b.b).start));
-  const summary = workload(blocksToday);
-  const canFilter = blocksToday.some(b => b.done || isReserve(b));
-  const shown = openOnly && canFilter ? plan.filter(x => !x.b || (!x.b.done && !isReserve(x.b))) : plan;
+  const replaced = replacedVideos(data.blocks,t,nowHM());
+  const summary = workload(blocksToday.filter(b=>!replaced.has(b.id)),db.credit);
+  const canFilter = blocksToday.some(b => b.done || isReserve(b) || replaced.has(b.id));
+  const shown = openOnly && canFilter ? plan.filter(x => !x.b || (!x.b.done && !isReserve(x.b) && !replaced.has(x.b.id))) : plan;
   /* Prüfungen und Wiederholungsprüfungen als Countdown */
   const exams = [
     ...data.exams.filter((e) => e.date >= t && e.result !== "bestanden").map((e) => ({ e, date: e.date, retake: false })),
@@ -170,7 +174,7 @@ export function Today({ db, onQuick, notice, whatNowOpen = false, setWhatNowOpen
         action={canFilter && <button aria-pressed={openOnly} className="link-btn" onClick={() => setOpenOnly(!openOnly)}>{openOnly ? "Alle anzeigen" : "Nur offene Blöcke"}</button>}>
         {plan.length && !shown.length ? <p className="page-sub">Keine offenen Lernblöcke mehr.</p> : plan.length ? (
           <ol className="timeline">
-            {shown.map((x) => (x.s ? <TimelineRow key={x.s.id} s={x.s} db={db} /> : <TimelineBlock key={x.b.id} b={x.b} db={db} />))}
+            {shown.map((x) => (x.s ? <TimelineRow key={x.s.id} s={x.s} db={db} /> : <TimelineBlock key={x.b.id} b={x.b} db={db} replacement={replaced.get(x.b.id)} />))}
           </ol>
         ) : (
           <p className="text-sm text-slate-400">Heute keine Lehrveranstaltungen.{nextDay ? ` Als nächstes: ${db.mod(nextDay.moduleId)?.name || nextDay.type}, ${fmtShort(nextDay.date)} um ${nextDay.start}.` : ""}</p>
@@ -286,7 +290,7 @@ function TimelineRow({ s, db }) {
 }
 
 /* Ein Lernblock im Tagesplan */
-function TimelineBlock({ b, db }) {
+function TimelineBlock({ b, db, replacement }) {
   const m = db.mod(b.moduleId), now = nowHM();
   const state = b.start <= now && now < b.end ? "live" : b.end <= now ? "past" : "next";
   const mins = Math.max(5, minutesOf(b));
@@ -297,13 +301,17 @@ function TimelineBlock({ b, db }) {
         <button className="row-main" onClick={() => db.openForm("block", b)}>
           <p className={`row-title study-block-title ${b.done ? "line-through" : ""}`}>{b.title}</p>
           <p className="row-meta truncate">Lernblock{m ? `, ${m.name}` : ""}{state === "live" && !b.done ? ", jetzt" : ""}</p>
+          {!b.done && !replacement && db.credit(b)>0 && <p className="study-caption">{fmtMin(db.credit(b))} gelernt · {fmtMin(minutesOf(b)-db.credit(b))} übrig</p>}
         </button>
         <div className="mt-2 flex flex-wrap gap-2">
           <button className="btn btn-ghost" onClick={(e) => { if (!b.done) burst(e.currentTarget); db.patch("blocks", b.id, blockDone(!b.done)); }} aria-pressed={!!b.done}>{b.done ? "Erledigt ✓" : "Erledigt"}</button>
-          {!b.done && <button className="btn btn-ghost" onClick={() => db.focus({ moduleId: b.moduleId || "", minutes: Math.min(90, mins), kind: b.kind, blockId: b.id })}>Timer starten</button>}
-          {!b.done && <MaterialLink db={db} block={b} className="btn btn-ghost" />}
-          {!b.done && state === "past" && !isReserve(b) && <button className="link-btn" onClick={() => db.openForm("block", b)}>Nachholen</button>}
-          {!b.done && <button className="btn btn-ghost" onClick={() => focusItem(db, "block", b)}>Fokus</button>}
+          {replacement && <button className="link-btn" onClick={()=>db.showStudyBlock(replacement)}>
+            {replacement.done?"Bereits erledigt":"Neu geplant"} · {fmtShort(replacement.date)} {replacement.start} →
+          </button>}
+          {!b.done && !replacement && <button className="btn btn-ghost" onClick={() => db.focus({ moduleId: b.moduleId || "", minutes: Math.min(90, mins), kind: b.kind, blockId: b.id })}>Timer starten</button>}
+          {!b.done && !replacement && <MaterialLink db={db} block={b} className="btn btn-ghost" />}
+          {!b.done && !replacement && state === "past" && !isReserve(b) && <button className="link-btn" onClick={() => db.openForm("block", b)}>Nachholen</button>}
+          {!b.done && !replacement && <button className="btn btn-ghost" onClick={() => focusItem(db, "block", b)}>Fokus</button>}
         </div>
       </div>
     </li>
@@ -464,9 +472,17 @@ function NextUp({ db, n, openReviews, cardsDue }) {
     </>);
   } else if (n.type === "block") {
     title = x.title;
-    meta = m?.name || "Lernblock";
+    const left = Math.max(0,minutesOf(x)-db.credit(x));
+    const free = timeInBlock(x);
+    const fit = Math.min(90,left,free ?? Infinity);
+    meta = [m?.name || "Lernblock",db.credit(x)>0 ? fmtMin(left)+" übrig" : fmtMin(left)].join(" · ");
     actions = <>
-      <button className="btn btn-solid" onClick={() => db.focus({ moduleId: x.moduleId || "", blockId: x.id, kind: x.kind, minutes: Math.max(5,Math.min(90,minutesOf(x))) })}>Timer starten</button>
+      {db.hasTimer ? <button className="btn btn-solid" onClick={()=>db.goLearn("timer")}>Timer anzeigen</button> : <>
+        {fit>=5 && <button className="btn btn-solid" onClick={()=>db.focus({blockId:x.id,minutes:fit})}>
+          {fit<left ? fit+" min starten" : db.credit(x)>0 ? "Weiterlernen" : "Timer starten"}
+        </button>}
+        {fit>10 && <button className="btn" onClick={()=>db.focus({blockId:x.id,minutes:10})}>10 min anfangen</button>}
+      </>}
       <MaterialLink db={db} block={x} className="btn" />
       <button className="btn" onClick={() => db.patch("blocks", x.id, blockDone(true))}>Erledigt</button>
       <button className="btn" onClick={() => db.openForm("block", x)}>Details</button>

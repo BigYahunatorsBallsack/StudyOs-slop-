@@ -1,5 +1,6 @@
 /* Lernblöcke: geplante Lernzeit in freien Lücken zwischen Lehrveranstaltungen */
 import { flexible, rankedTasks } from "./priorities.js";
+import { recordingKey } from "./recordings.js";
 import { parseWatch } from "./tum.js";
 import { addDays, iso, pad2, wdIdx, fmtMin, fmtShort, isStudyBreak } from "./util.js";
 
@@ -95,7 +96,7 @@ function recordings(data, modules, today) {
   const byTime = new Map();
   for (const s of data.sessions) {
     if (!rates.has(s.moduleId) || s.cancelled || !/vorlesung/i.test(s.type)) continue;
-    const key = [s.moduleId,s.date,s.start,s.end].join("|");
+    const key = recordingKey(s);
     if (planned.has(key)) continue;
     const duration = Math.max(0, toMin(s.end)-toMin(s.start)) || 90;
     const left = s.attended ? 0 : Math.max(0,duration - (parseWatch(s.watchedTo) || 0)/60);

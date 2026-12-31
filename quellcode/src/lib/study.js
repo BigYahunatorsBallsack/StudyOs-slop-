@@ -3,6 +3,7 @@ import { DONE_HW } from "./constants.js";
 import { isOpenHw } from "./data.js";
 import { addDays, diffDays, fmtMin, fmtShort, isHeld, iso, nowHM, uid } from "./util.js";
 import { fmtWatch, parseWatch, watchProgress } from "./tum.js";
+import { uniqueRecordings } from "./recordings.js";
 import { breaksOf, inBreak } from "./holidays.js";
 
 /* ---------------- Übungsblätter als Serie ---------------- */
@@ -285,8 +286,9 @@ export function sessionCoverage(s) {
  * @returns {{ list: { s: any, left: number }[], minutes: number }}
  */
 export function recordingBacklog(data, moduleId, held = isHeld) {
-  const list = data.sessions
-    .filter((s) => s.moduleId === moduleId && !s.cancelled && !s.attended && /vorlesung|zentral/i.test(s.type || "") && held(s))
+  const list = uniqueRecordings(data.sessions
+    .filter((s) => s.moduleId === moduleId && /vorlesung|zentral/i.test(s.type || "") && held(s)))
+    .filter((s) => !s.attended)
     .map((s) => { const sec = parseWatch(s.watchedTo), len = sessionLength(s); return { s, left: Number.isFinite(sec) && sec > 0 ? Math.max(0, len - Math.floor(sec / 60)) : len }; })
     .filter((x) => x.left > 0)
     .sort((a, b) => (a.s.date + (a.s.start || "")).localeCompare(b.s.date + (b.s.start || "")));

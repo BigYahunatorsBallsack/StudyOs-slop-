@@ -1,3 +1,4 @@
+import { focusCredits, studyRef } from "./blockFocus.js";
 import { personalBlocks, toHM, toMin } from "./blocks.js";
 import { addDays, iso, clockOf } from "./util.js";
 
@@ -6,6 +7,8 @@ import { addDays, iso, clockOf } from "./util.js";
 const slotId = b => "plan-" + b.date + "-" + String(b.start).replace(":","");
 const signature = b => JSON.stringify([b.date,b.start,b.end,b.moduleId,b.title,b.kind,b.homeworkId,b.practiceId,b.videoKey,b.videoMinutes,b.reserve]);
 
+export const isAutomatic = b => b.id === slotId(b) && b.planStamp === signature(b);
+
 export function autoPlan(data, now = new Date()) {
   const { autoBlocks, studyWindows } = data.settings;
   if (!autoBlocks || !Array.isArray(studyWindows) || !studyWindows.some(Boolean)) return data;
@@ -13,8 +16,11 @@ export function autoPlan(data, now = new Date()) {
   const days = Array.from({length:7},(_,i) => addDays(today,i));
   const pending = new Map(), fixed = [];
   const excluded = new Set((data.deleted || []).filter(t => t.c === "blocks" && !t.studyBreak).map(t => t.id));
+  const credit = focusCredits(data.logs);
+  const live = data.settings.liveTimer;
   for (const b of data.blocks || []) {
-    if (days.includes(b.date) && !b.done && b.id === slotId(b) && b.planStamp === signature(b)
+    if (days.includes(b.date) && !b.done && isAutomatic(b) && !credit(b)
+      && !(live?.id && live.studyRef===studyRef(b))
       && (b.date > today || b.start > clock)) pending.set(b.id,b);
     else {
       fixed.push(b);

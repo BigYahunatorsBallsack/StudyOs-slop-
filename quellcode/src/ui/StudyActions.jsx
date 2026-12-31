@@ -3,6 +3,8 @@ import { fmtMin, fmtShort, iso, nowHM } from "../lib/util.js";
 import { missed, minutesOf, studySlots } from "../lib/agenda.js";
 import { blockLesson } from "../lib/blockTraining.js";
 import { unitForBlock } from "../lib/uepa.js";
+import { recordingFor } from "../lib/recordings.js";
+import { watchProgress } from "../lib/tum.js";
 import { subjectOf } from "../lib/workbooks.js";
 
 export function PracticeLink({db,block,className="link-btn",close}) {
@@ -13,15 +15,33 @@ export function PracticeLink({db,block,className="link-btn",close}) {
     onClick={()=>{ close?.(); db.train({practiceBlock:block.id}); }}>{label}</button>;
 }
 
-export function MaterialLink({ db, block, className = "link-btn" }) {
-  if (unitForBlock(block)) return <button className={className} onClick={()=>db.readBlock(block)}>ÜPA-Training öffnen</button>;
+export function MaterialLink({ db, block, className = "link-btn", close = null, inTimer = false }) {
+  if (block.videoKey) {
+    const url=db.mod(block.moduleId)?.liveUrl;
+    const session=recordingFor(db.data.sessions,block);
+    const watched=watchProgress(session);
+    return <>
+      {/^https:\/\/[^\s]+$/i.test(url || "") &&
+        <a className={className} href={url} target="_blank" rel="noopener noreferrer">Aufzeichnung ↗</a>}
+      {inTimer && watched && <span className="study-caption">Stand · {watched.label}</span>}
+      {session && !inTimer && <button className={className} onClick={()=>{ close?.(); db.openForm("session",session); }}>
+        {watched ? "Stand · "+watched.label : "Videostand eintragen"}
+      </button>}
+    </>;
+  }
+  if (block.homeworkId) {
+    const h=db.data.homework.find(h=>h.id===block.homeworkId);
+    return h ? <button className={className} onClick={()=>{ close?.(); db.openForm("homework",h); }}>Zur Abgabe</button> : null;
+  }
+  const read=()=>{ close?.(); db.readBlock(block); };
+  if (unitForBlock(block)) return <button className={className} onClick={read}>ÜPA-Training öffnen</button>;
   const java = block.title?.startsWith("Java-Training · ");
   if (!java && !block.practiceId && !block.title?.endsWith("· Aufgaben und Selbsttest") &&
       !block.title?.endsWith("· Einstieg, Theorie und Beispiel") &&
-      (!subjectOf(db.mod(block.moduleId)) || block.homeworkId || block.videoKey)) return null;
+      !subjectOf(db.mod(block.moduleId))) return null;
   return <>
-    <PracticeLink db={db} block={block} className={className}/>
-    <button className={className} onClick={() => db.readBlock(block)}>
+    <PracticeLink db={db} block={block} className={className} close={close}/>
+    <button className={className} onClick={read}>
       {java ? "Java-Aufgabe" : "Lernhefte"}
     </button>
   </>;
