@@ -217,6 +217,16 @@ kbd, .kbd { font-family: var(--font-body); font-size: .75rem; font-weight: 600; 
 
 /* ---- Kopf und Navigation ---- */
 .appbar-plus { flex-shrink: 0; }
+/* Platz für den laufenden Timer, auch bei großer Schrift und Cloud-Sync. */
+@media (max-width: 380px) {
+  .appbar > div { gap: .35rem; padding-inline: .55rem; }
+  .appbar .appbar-tools { gap: .35rem; flex-wrap: wrap; justify-content: flex-end; }
+  .appbar .appbar-tools > .font-num { padding-inline: .25rem; }
+  .appbar .appbar-tools > .btn-icon { width: 44px; padding-inline: .25rem; }
+  .appbar .appbar-tools:has(.sync-dot) > .font-num { max-width: 3.35rem; }
+  :root[data-theme] .appbar .brand { font-size: .85rem; }
+  .appbar .appbar-saved { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
 .appbar-saved { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 /* Handy: Mit Cloud-Sync zeigt der Punkt den Stand schon; der Text „Synchronisiert“ schob sonst die Kopfzeile zu und verdeckte etwas.
    Nur unsichtbar, nicht weg: Bildschirmleser melden den Stand weiter */

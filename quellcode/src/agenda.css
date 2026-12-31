@@ -110,7 +110,7 @@
 /* Fokusphase, Lernmaterial und Auswahl der verfügbaren Zeit */
 .study-focus { padding: .8rem; width: 100%; background: var(--surface-2); border-inline-start: .22rem solid var(--ink); overflow-wrap: anywhere; }
 .study-focus strong { display: block; font-size: .96rem; line-height: 1.45; }
-.study-focus .study-actions { justify-content: flex-start; max-width: none; }
+.study-focus .study-actions { align-items: center; justify-content: flex-start; max-width: none; }
 .study-actions a, .study-replaced { display: inline-flex; align-items: center; min-height: 2.2rem; font-size: .82rem; }
 .study-replaced { text-align: left; }
 :root[data-theme] .study-budget { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); width:100%; gap:.48rem; }
@@ -119,11 +119,10 @@
 .study-clock > div:last-child { min-width: 0; }
 .study-clock button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .study-focus summary { color: var(--ink); cursor: pointer; font-size: .85rem; padding: .6rem 0; }
-.study-focus .study-actions { align-items: center; }
 @media (max-width: 520px) {
   .study-clock .px-ring { width: clamp(6.6rem, 33vw, 9.5rem); height: auto; }
   .study-clock > div:first-child { flex: none; }
   :root[data-theme] .study-clock [role="timer"] { font-size: clamp(1.55rem, 7vw, 2rem); }
   :root[data-theme="retro"] .study-clock [role="timer"] { font-size: clamp(2.1rem, 10.6vw, 3rem); }
-  :root[data-theme] .study-clock button { padding: .55rem .35rem; font-size: .74rem; }
+  :root[data-theme] .study-clock button { padding: .55rem .35rem; font-size: clamp(.62rem, 3.55vw, .74rem); }
 }

@@ -51,6 +51,9 @@ test("Bei spätem Start passt der Vorschlag bis zum nächsten Block und ersetzt 
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   await dlg.getByRole("radio",{name:"10 min"}).click();
   await button(dlg,"10 Minuten starten").click();
+  await page.evaluate(()=>localStorage.setItem("studyos-groesse","large"));
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-size","large");
   await expect(button(page,"Pausieren")).toBeInViewport();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   await button(page,"Pausieren").click();
