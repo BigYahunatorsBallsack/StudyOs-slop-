@@ -13,7 +13,7 @@ import { practiceUnits, titleFor } from "../../src/lib/uepa.js";
 
 const day="2027-01-11", at=hm=>new Date(day+"T"+hm+":00");
 const b={id:"b",title:"Wegsuche",moduleId:"m",date:day,start:"09:00",end:"10:00"};
-const session={id:"s",moduleId:"m",date:"2027-01-10",type:"Vorlesung",start:"08:00",end:"09:30"};
+const session={id:"s",moduleId:"m",room:"A",date:"2027-01-10",type:"Vorlesung",start:"08:00",end:"09:30"};
 const data={...emptyData(),modules:[{id:"m",name:"Informatik"}],blocks:[b]};
 const log={id:"l",minutes:10,moduleId:"m",date:day,studyRef:studyRef(b)};
 
